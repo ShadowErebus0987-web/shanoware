@@ -11,7 +11,7 @@ const store = {
   json(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
 };
 const KEY = { bar: 'shanoware.bar', player: 'shanoware.player', welcomed: 'shanoware.welcomed', last: 'shanoware.last', newsRead: 'shanoware.newsRead', settings: 'shanoware.settings', errors: 'shanoware.errors',
-  sync: 'shanoware.sync', acct: 'shanoware.acct', ageBlocked: 'shanoware.ageBlocked', pendingDelete: 'shanoware.pendingDelete', linkSends: 'shanoware.linkSends' };
+  sync: 'shanoware.sync', acct: 'shanoware.acct', ageBlocked: 'shanoware.ageBlocked', ageOk: 'shanoware.ageOk', pendingDelete: 'shanoware.pendingDelete', linkSends: 'shanoware.linkSends' };
 
 // The app used to be called Save Point. Copy its keys across once, then remove the old ones.
 for (const [from, to] of [['savepoint.bar', KEY.bar]]) {
@@ -719,6 +719,9 @@ async function protectStorage() {
 }
 
 /* ---------- Accounts and cloud saves (only when firebase-config.js is filled in) ---------- */
+// shortcut: email sign-in (and with it accounts and cloud saves) is off for now; set true to bring it back.
+// While it is off, visitors still answer the 13+ age question once, then everything stays on their device.
+const EMAIL_SIGN_IN = false;
 let cloud = null, user = null, buttondown = null, configured = false;
 const isLocalhost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function logError(msg) {
@@ -750,6 +753,14 @@ function openApp() { $('gate').hidden = true; gateDone(); renderAccount(); syncA
 
 async function accountGate() {
   if (store.get(KEY.ageBlocked)) { configured = true; gate('blocked'); return gatePassed; }
+  if (!EMAIL_SIGN_IN) {
+    if (store.get(KEY.ageOk)) return;
+    const form = $('g-month').closest('form');
+    form.querySelector('h1').textContent = 'Before you start';
+    $('g-updates').closest('label').hidden = true;
+    $('g-create').textContent = 'Continue';
+    gate('signup'); return gatePassed;
+  }
   if (!await startCloud()) {
     if (configured) { gate('offline'); return gatePassed; } // accounts are on but the code couldn't load (offline)
     return; // accounts not set up yet: the app runs on this device only
@@ -880,10 +891,11 @@ $('g-month').closest('form').addEventListener('submit', async e => {
   $('g-age-err').textContent = '';
   if (!is13(y, m)) {
     store.set(KEY.ageBlocked, '1');
-    try { await cloud.removeSignInAccount(); } catch { try { await cloud.signOut(); } catch {} }
+    if (cloud) try { await cloud.removeSignInAccount(); } catch { try { await cloud.signOut(); } catch {} }
     gate('blocked');
     return;
   }
+  if (!EMAIL_SIGN_IN) { store.set(KEY.ageOk, '1'); openApp(); return; }
   creating = true; $('g-create').disabled = true; $('g-create').textContent = 'Creating…';
   const emailUpdates = $('g-updates').checked;
   try {
