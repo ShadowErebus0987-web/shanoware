@@ -1,16 +1,19 @@
 [
   {
-    "id": "2026-11-redesign",
+    "id": "2026-11-stay-tuned",
     "date": "2026-11-29",
-    "title": "A new look for Shanoware",
-    "body": "Home now features one game, the Library is a shelf of cartridges, and there are new Updates and Help tabs. Email sign-in is off for now, so your saves stay on this device. Use Settings, Export saves to keep a copy."
+    "title": "Stay tuned: a new game is on the way",
+    "body": "Shano is working on the next Shanoware game. It will appear in the Library, and right here in Updates, as soon as it's ready. Until then, keep the lantern lit in Last Light."
   },
   {
-    "id": "2026-11-last-light-update",
-    "date": "2026-11-14",
-    "game": "last-light",
-    "title": "Last Light: the big update",
-    "body": "Seven new creatures roam the works, from the Roughneck to the Timekeeper. Hide in lockers, read the workers' diaries, play their tapes, and wear a hard hat or vest that takes one hit. Save points now keep your night, and the game opens with a new story and title screen."
+    "id": "2026-11-youtube",
+    "date": "2026-11-29",
+    "title": "Shanoware is on YouTube",
+    "body": "Shano has a YouTube channel. Subscribe to see what's coming to Shanoware first.",
+    "link": {
+      "url": "YOUTUBE_URL",
+      "label": "Watch on YouTube"
+    }
   },
   {
     "id": "2026-11-launch",

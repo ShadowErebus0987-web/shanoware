@@ -350,6 +350,17 @@ function renderFeature() {
 /* ---------- What's new ---------- */
 let news = [], newsState = 'loading';
 const readIds = () => new Set(Array.isArray(store.json(KEY.newsRead)) ? store.json(KEY.newsRead) : []);
+// A post may carry one outside link; only full https addresses are kept.
+function safeLink(l) {
+  if (!l || typeof l.url !== 'string' || typeof l.label !== 'string') return null;
+  try { const u = new URL(l.url); return u.protocol === 'https:' ? { url: u.href, label: l.label.slice(0, 40) } : null; } catch { return null; }
+}
+function linkOut(l) {
+  const a = el('a', 'news-link', l.label);
+  a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+  a.append(el('span', 'sr', ' (opens in a new tab)'));
+  return a;
+}
 function validNews(n) {
   return n && typeof n.id === 'string' && typeof n.title === 'string' && typeof n.body === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(n.date);
 }
@@ -360,7 +371,7 @@ async function loadNews() {
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     news = (Array.isArray(data) ? data : []).filter(validNews)
-      .map(n => ({ id: n.id.slice(0, 64), date: n.date, title: n.title.slice(0, 80), body: n.body.slice(0, 600), game: typeof n.game === 'string' ? n.game.slice(0, 64) : '' }))
+      .map(n => ({ id: n.id.slice(0, 64), date: n.date, title: n.title.slice(0, 80), body: n.body.slice(0, 600), game: typeof n.game === 'string' ? n.game.slice(0, 64) : '', link: safeLink(n.link) }))
       .sort((a, b) => b.date.localeCompare(a.date));
     newsState = 'ok';
   } catch { newsState = 'error'; }
@@ -400,6 +411,7 @@ function renderNews() {
       }
     });
     li.append(b);
+    if (n.link) { const a = linkOut(n.link); a.hidden = true; li.append(a); b.addEventListener('click', () => { a.hidden = b.getAttribute('aria-expanded') !== 'true'; }); }
     list.append(li);
   }
   $('all-updates').hidden = newsState !== 'ok' || !news.length;
@@ -445,6 +457,7 @@ function renderUpdates() {
     top.append(withNums('update-date', dateFmt.format(new Date(y, mo - 1, d))), el('span', 'update-tag', gameTitle(n.game) || 'Shanoware'));
     if (!read.has(n.id)) top.append(el('span', 'update-new', 'New'));
     li.append(top, el('h2', 'update-title', n.title), el('p', 'update-body', n.body));
+    if (n.link) li.append(linkOut(n.link));
     list.append(li);
   }
 }

@@ -670,3 +670,5 @@ select.field, .gate select.field {
 @media (max-width: 480px) {
   body[data-bar="bottom"] .tabbtn, body[data-bar="top"] .tabbtn { font-size: 8px; letter-spacing: 0; gap: 6px; min-width: 0; }
 }
+.news-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font: 12px/1 var(--pixel); letter-spacing: .05em; }
+.news li > .news-link { margin: 6px 0 0 30px; }
