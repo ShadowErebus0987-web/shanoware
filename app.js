@@ -293,7 +293,7 @@ function renderFeature() {
   paint(card, g);
   card.setAttribute('aria-labelledby', 'feature-title');
   const body = el('div', 'feature-body'), kicker = el('p', 'feature-kicker');
-  kicker.append(flameMark('kicker-flame'), pick ? `Save ${pick.s.n}` : 'Featured game');
+  kicker.append(flameMark('kicker-flame'), pick ? `Continue playing · Save ${pick.s.n}` : 'Featured game');
   const when = pick && ago(pick.s.meta?.updated);
   if (when) kicker.append(' · ', withNums(null, when));
   const h = el('h2', 'feature-title', g.title);
@@ -848,7 +848,9 @@ async function accountGate() {
   if (!EMAIL_SIGN_IN) {
     if (store.get(KEY.ageOk)) return;
     const form = $('g-month').closest('form');
-    form.querySelector('h1').textContent = 'Before you start';
+    form.querySelector('h1').textContent = 'When were you born?'; // the question is the heading; the fieldset is named by it
+    form.querySelector('.age-legend')?.remove();
+    form.querySelector('.age').setAttribute('aria-labelledby', 'g-signup-h');
     $('g-intro').hidden = false;
     $('g-updates').closest('label').hidden = true;
     $('g-create').textContent = 'Continue';

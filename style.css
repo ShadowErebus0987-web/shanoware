@@ -619,3 +619,21 @@ select.field { appearance: none; background: var(--bg) linear-gradient(var(--mut
   .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
   .chip { flex: none; }
 }
+
+/* Dropdowns: a pixel chevron (drawn on the same 1px grid as the cartridge). */
+select.field, .gate select.field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 4' shape-rendering='crispEdges'%3E%3Cpath fill='%23b4b0b8' d='M0 0h1v1H0zM6 0h1v1H6zM1 1h1v1H1zM5 1h1v1H5zM2 2h1v1H2zM4 2h1v1H4zM3 3h1v1H3z'/%3E%3C/svg%3E");
+  background-position: calc(100% - 14px) 50%; background-size: 14px 8px; background-repeat: no-repeat; padding-right: 40px;
+}
+.gate .g-intro { font-size: 16px; color: var(--shell-hi); margin-bottom: 4px; }
+.gate-main .w-title { margin-bottom: 4px; }
+@media (min-width: 880px) {
+  /* One composition: the cartridge and the form share a top and bottom edge, with a measured gap between them. */
+  .gate-layout { max-width: 900px; grid-template-columns: 296px minmax(0, 400px); column-gap: clamp(64px, 8vw, 120px); justify-content: center; }
+  .gate-brand { padding-left: 0; }
+  .gate-main { align-self: stretch; display: grid; }
+}
+@media (min-width: 880px) {
+  .gate-main > .g-step:not([hidden]) { display: flex; flex-direction: column; gap: 12px; height: 100%; }
+  .gate-main > .g-step > .btn:last-child { margin-top: auto; }
+}
