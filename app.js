@@ -67,39 +67,77 @@ function toast(msg) {
   toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
 }
 
-/* ---------- Tabs: built from every <section data-tab> ---------- */
+/* ---------- Navigation: four main tabs on the bar, the rest in the Menu ---------- */
 const sections = [...document.querySelectorAll('[data-tab]')];
-const tabbar = $('tabbar');
-const tabBtns = sections.map(sec => {
-  const id = sec.dataset.tab;
-  const b = button('tabbtn', null, () => showTab(id));
+const tabbar = $('tabbar'), navMenu = $('nav-menu'), menuList = $('nav-menu-list');
+const navBtns = sections.map(sec => {
+  const id = sec.dataset.tab, main = sec.hasAttribute('data-main');
+  const b = button(main ? 'tabbtn' : 'menu-item', null, () => { showTab(id); if (!main) closeMenu(true); });
   b.id = 'tab-' + id;
-  b.setAttribute('role', 'tab');
-  b.setAttribute('aria-controls', 'panel-' + id);
+  b.dataset.tab = id;
   if (document.getElementById('i-' + id)) b.append(icon(id));
-  b.append(el('span', null, sec.dataset.label));
+  if (main) b.append(el('span', null, sec.dataset.label));
+  else { const t = el('span', 'menu-text'); t.append(el('span', 'menu-label', sec.dataset.label), el('span', 'menu-hint', sec.dataset.hint || '')); b.append(t); }
   sec.id = 'panel-' + id;
-  sec.setAttribute('role', 'tabpanel');
   sec.setAttribute('aria-labelledby', b.id);
-  tabbar.append(b);
+  (main ? tabbar : menuList).append(b);
   return b;
 });
+const moreBtn = button('tabbtn tab-more', null, () => (navMenu.hidden ? openMenu() : closeMenu(true)));
+moreBtn.id = 'nav-more';
+moreBtn.setAttribute('aria-expanded', 'false');
+moreBtn.setAttribute('aria-controls', 'nav-menu');
+moreBtn.append(icon('menu'), el('span', null, 'Menu'));
+tabbar.append(moreBtn);
+const barBtns = () => [...tabbar.querySelectorAll(':scope > .tabbtn')];
+const menuItems = () => [...menuList.querySelectorAll('.menu-item')];
+
 function showTab(id) {
   if (id === 'updates') setTimeout(markAllRead); // after this render, so this visit still shows what was new
   sections.forEach((sec, i) => {
     const on = sec.dataset.tab === id;
     sec.hidden = !on;
-    tabBtns[i].setAttribute('aria-selected', on);
-    tabBtns[i].tabIndex = on ? 0 : -1;
+    if (on) navBtns[i].setAttribute('aria-current', 'page'); else navBtns[i].removeAttribute('aria-current');
   });
+  // a page from the Menu lights up the Menu button, so you can see where you are
+  moreBtn.classList.toggle('current', menuItems().some(b => b.dataset.tab === id));
 }
+// Focus a section's nav button, or the Menu button when that section lives in the closed Menu.
+function focusNav(id) { const b = $('tab-' + id); (b.closest('.nav-menu') ? moreBtn : b).focus({ preventScroll: true }); }
+
+function openMenu() {
+  navMenu.hidden = false;
+  // beside a side bar, the Menu opens level with its button (kept on screen)
+  const side = ['left', 'right'].includes(document.body.dataset.bar);
+  navMenu.style.top = side ? Math.max(8, Math.min(moreBtn.offsetTop, tabbar.clientHeight - navMenu.offsetHeight - 8)) + 'px' : '';
+  moreBtn.setAttribute('aria-expanded', 'true');
+  (menuItems().find(b => b.hasAttribute('aria-current')) || menuItems()[0]).focus({ preventScroll: true });
+}
+function closeMenu(refocus) {
+  if (navMenu.hidden) return;
+  navMenu.hidden = true;
+  moreBtn.setAttribute('aria-expanded', 'false');
+  if (refocus) moreBtn.focus({ preventScroll: true });
+}
+document.addEventListener('pointerdown', e => { if (!navMenu.hidden && !navMenu.contains(e.target) && !moreBtn.contains(e.target)) closeMenu(false); });
+navMenu.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+  if (!step) return;
+  e.preventDefault(); e.stopPropagation();
+  const list = menuItems(), i = (list.indexOf(document.activeElement) + step + list.length) % list.length;
+  list[i].focus();
+});
+navMenu.addEventListener('focusout', e => { if (!navMenu.contains(e.relatedTarget) && e.relatedTarget !== moreBtn && e.relatedTarget) closeMenu(false); });
+// Arrow keys move along the bar; on a main tab they also open it.
 tabbar.addEventListener('keydown', e => {
+  if (navMenu.contains(e.target)) return;
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!step) return;
   e.preventDefault();
-  const i = (tabBtns.indexOf(document.activeElement) + step + tabBtns.length) % tabBtns.length;
-  tabBtns[i].focus();
-  tabBtns[i].click();
+  const list = barBtns(), i = (list.indexOf(document.activeElement) + step + list.length) % list.length;
+  list[i].focus();
+  if (list[i] !== moreBtn) list[i].click();
 });
 showTab('home');
 
@@ -168,8 +206,8 @@ function renderHelp() {
   }
   if (!box.children.length) box.append(el('p', 'hint', 'Each game explains its controls when it starts.'));
 }
-$('help-settings').addEventListener('click', () => { showTab('settings'); $('tab-settings').focus({ preventScroll: true }); });
-$('all-updates').addEventListener('click', e => { e.preventDefault(); showTab('updates'); $('tab-updates').focus({ preventScroll: true }); });
+$('help-settings').addEventListener('click', () => { showTab('settings'); focusNav('settings'); });
+$('all-updates').addEventListener('click', e => { e.preventDefault(); showTab('updates'); focusNav('updates'); });
 // The report is only copied; the person decides whether to send it.
 $('help-copy').addEventListener('click', async () => {
   const errs = errorLog().slice(-20).map(e => `${new Date(e.t).toISOString()} ${e.page} ${e.msg} ${e.src || ''}`);
@@ -339,7 +377,7 @@ function renderFeature() {
   go.append(icon('play'), `${pick ? 'Continue' : 'Play'} ${g.title}`);
   const browse = el('a', 'feature-link', 'Browse Library');
   browse.href = '#library';
-  browse.addEventListener('click', e => { e.preventDefault(); showTab('library'); $('tab-library').focus({ preventScroll: true }); });
+  browse.addEventListener('click', e => { e.preventDefault(); showTab('library'); focusNav('library'); });
   actions.append(go, browse);
   body.append(actions);
   if (g.warning) body.append(el('p', 'feature-warn', g.warning.slice(0, 140)));

@@ -30,6 +30,7 @@
     <symbol id="i-settings" viewBox="0 0 8 8"><path d="M1 1h6v1H1zM5 0h1v3H5zM1 4h6v1H1zM2 3h1v3H2zM1 7h6v1H1zM4 6h1v2H4z" fill="currentColor"/></symbol>
     <symbol id="i-updates" viewBox="0 0 8 8"><path d="M1 0h6v8H1zM2 1h4v1H2zM2 3h4v1H2zM2 5h3v1H2z" fill="currentColor" fill-rule="evenodd"/></symbol>
     <symbol id="i-help" viewBox="0 0 8 8"><path d="M2 0h4v1H2zM1 1h1v2H1zM6 1h1v3H6zM5 4h1v1H5zM3 5h2v1H3zM3 7h2v1H3z" fill="currentColor"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 8 8"><path d="M0 1h8v1H0zM0 4h8v1H0zM0 7h8v1H0z" fill="currentColor"/></symbol>
     <symbol id="i-back" viewBox="0 0 8 8"><path d="M1 3h6v2H1zM2 2h1v4H2zM3 1h1v6H3z" fill="currentColor"/></symbol>
     <symbol id="i-trash" viewBox="0 0 8 8"><path d="M1 1h6v1H1zM3 0h2v1H3zM2 2h4v6H2zM3 3h1v4H3zM4 3h1v4H4z" fill="currentColor" fill-rule="evenodd"/></symbol>
     <symbol id="i-play" viewBox="0 0 8 8"><path d="M1 0h2v8H1zM3 1h2v6H3zM5 2h2v4H5zM7 3h1v2H7z" fill="currentColor"/></symbol>
@@ -47,11 +48,16 @@
   </template>
 
   <div class="app" id="app">
-    <nav class="tabbar" id="tabbar" role="tablist" aria-label="Sections"></nav>
+    <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <div class="nav-menu" id="nav-menu" hidden>
+        <p class="nav-menu-h" id="nav-menu-h">More</p>
+        <div class="nav-menu-list" id="nav-menu-list" role="group" aria-labelledby="nav-menu-h"></div>
+      </div>
+    </nav>
 
     <main class="tabs">
-      <!-- To add a tab: add a <section data-tab="id" data-label="Name">. The tab bar builds itself. -->
-      <section class="tab" data-tab="home" data-label="Home">
+      <!-- To add a tab: add a <section data-tab="id" data-label="Name">. With data-main it sits on the bar (keep it to four); without, it goes in the Menu, with data-hint as its one-line description. -->
+      <section class="tab" data-tab="home" data-label="Home" data-main>
         <header class="tab-head home-head">
           <p class="lockup"><img class="lockup-flame" src="icons/flame.svg" alt="" width="10" height="15"><span class="wordmark wordmark-sm">Shanoware</span></p>
           <div class="greet-row"><img class="avatar-sm" id="home-avatar" alt="" width="48" height="48" hidden><h1 class="greet" id="greet"></h1></div>
@@ -64,7 +70,7 @@
         </section>
       </section>
 
-      <section class="tab" data-tab="library" data-label="Library">
+      <section class="tab" data-tab="library" data-label="Library" data-main>
         <header class="tab-head">
           <h1 class="title">Library</h1>
           <p class="tab-sub" id="game-count"></p>
@@ -78,7 +84,7 @@
         <div id="library"></div>
       </section>
 
-      <section class="tab" data-tab="updates" data-label="Updates">
+      <section class="tab" data-tab="updates" data-label="Updates" data-main>
         <header class="tab-head">
           <h1 class="title">Updates</h1>
           <p class="tab-sub" id="updates-count"></p>
@@ -87,12 +93,12 @@
         <ol class="updates" id="updates"></ol>
       </section>
 
-      <section class="tab" data-tab="progress" data-label="Progress">
+      <section class="tab" data-tab="progress" data-label="Progress" data-main>
         <header class="tab-head"><h1 class="title">Progress</h1></header>
         <div id="progress"></div>
       </section>
 
-      <section class="tab" data-tab="profile" data-label="Profile">
+      <section class="tab" data-tab="profile" data-label="Profile" data-hint="Your name, avatar and totals">
         <header class="tab-head"><h1 class="title">Profile</h1></header>
         <form class="group" id="name-form" novalidate>
           <label class="legend" for="name-input">Player name</label>
@@ -113,7 +119,7 @@
         </section>
       </section>
 
-      <section class="tab" data-tab="settings" data-label="Settings">
+      <section class="tab" data-tab="settings" data-label="Settings" data-hint="Sound, controls, saves and your data">
         <header class="tab-head"><h1 class="title">Settings</h1></header>
         <fieldset class="group" id="settings-bar">
           <legend>Tab bar</legend>
@@ -190,7 +196,7 @@
           <p class="links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
         </section>
       </section>
-      <section class="tab" data-tab="help" data-label="Help">
+      <section class="tab" data-tab="help" data-label="Help" data-hint="Controls, common problems and contact">
         <header class="tab-head"><h1 class="title">Help</h1></header>
         <section class="group" aria-labelledby="help-controls-h">
           <h2 class="legend" id="help-controls-h">Controls</h2>
