@@ -50,13 +50,13 @@
     <main class="tabs">
       <!-- To add a tab: add a <section data-tab="id" data-label="Name">. The tab bar builds itself. -->
       <section class="tab" data-tab="home" data-label="Home">
-        <header class="tab-head">
-          <p class="wordmark wordmark-sm">Shanoware</p>
+        <header class="tab-head home-head">
+          <p class="lockup"><img class="lockup-flame" src="icons/flame.svg" alt="" width="10" height="15"><span class="wordmark wordmark-sm">Shanoware</span></p>
           <div class="greet-row"><img class="avatar-sm" id="home-avatar" alt="" width="48" height="48" hidden><h1 class="greet" id="greet"></h1></div>
           <p class="offline" id="offline" role="status" hidden>You're offline. Games you've opened before still work.</p>
         </header>
-        <div id="continue"></div>
-        <section class="block" aria-labelledby="news-h">
+        <div id="feature"></div>
+        <section class="block news-block" aria-labelledby="news-h">
           <h2 class="block-h" id="news-h">What's new</h2>
           <ul class="news" id="news" aria-live="polite"></ul>
         </section>
@@ -67,7 +67,13 @@
           <h1 class="title">Library</h1>
           <p class="tab-sub" id="game-count"></p>
         </header>
-        <div id="library" aria-live="polite"></div>
+        <div class="lib-tools" id="lib-tools" hidden>
+          <label class="sr" for="lib-search">Search games by title</label>
+          <input class="field lib-search" id="lib-search" type="search" placeholder="Search by title" autocomplete="off" spellcheck="false" maxlength="60">
+          <div class="chips" id="lib-genres" role="group" aria-label="Filter by genre"></div>
+        </div>
+        <p class="sr" id="lib-status" role="status"></p>
+        <div id="library"></div>
       </section>
 
       <section class="tab" data-tab="progress" data-label="Progress">
@@ -182,15 +188,20 @@
       <button class="btn btn-ghost" id="g-back" type="button"><svg class="ico"><use href="#i-back"/></svg>Library</button>
     </header>
     <div class="screen-body">
-      <div class="hero">
-        <div class="hero-art"><img id="g-art" alt="" width="64" height="80"></div>
-        <div>
+      <div class="detail">
+        <div class="detail-cover" id="g-cover"></div>
+        <div class="detail-info">
           <h1 class="g-title" id="g-title"></h1>
           <p class="g-tag" id="g-tag"></p>
+          <div class="detail-actions">
+            <button class="btn btn-brand btn-play" id="g-play" type="button"></button>
+            <button class="btn" id="g-new" type="button">New game</button>
+          </div>
           <p class="g-warn" id="g-warn" hidden></p>
+          <p class="g-desc" id="g-desc"></p>
+          <dl class="g-facts" id="g-facts"></dl>
         </div>
       </div>
-      <button class="btn btn-accent btn-wide" id="g-new" type="button">New game</button>
       <h2 class="slots-head">Saves</h2>
       <ul class="slots" id="g-slots"></ul>
     </div>
@@ -199,8 +210,12 @@
 
   <!-- Accounts: shown only when Firebase is set up in firebase-config.js. -->
   <section class="gate" id="gate" hidden aria-labelledby="gate-h">
-    <div class="welcome-body">
-      <div class="gate-brand"><img src="icons/icon-192.png" alt="" width="64" height="64"><p class="wordmark">Shanoware</p></div>
+    <div class="gate-layout">
+      <div class="gate-brand">
+        <img class="gate-cart" src="icons/cartridge.svg" alt="" width="74" height="70">
+        <p class="wordmark gate-word">Shanoware</p>
+      </div>
+      <div class="gate-main">
 
       <form class="g-step" data-g="signin" novalidate>
         <h1 class="w-title" id="gate-h">Sign in</h1>
@@ -235,14 +250,21 @@
       </div>
 
       <form class="g-step" data-g="signup" novalidate hidden>
-        <h1 class="w-title">One more step</h1>
+        <h1 class="w-title" id="g-signup-h">One more step</h1>
+        <p class="g-intro" id="g-intro" hidden>A collection of original games you can play in your browser.</p>
         <fieldset class="age">
-          <legend class="legend">When were you born?</legend>
-          <div class="field-row">
-            <select class="field" id="g-month" aria-label="Month" required><option value="">Month</option></select>
-            <select class="field" id="g-year" aria-label="Year" required><option value="">Year</option></select>
+          <legend class="age-legend">When were you born?</legend>
+          <div class="age-row">
+            <div class="age-field">
+              <label class="age-label" for="g-month">Birth month</label>
+              <select class="field" id="g-month" required aria-describedby="g-age-err"><option value="">Month</option></select>
+            </div>
+            <div class="age-field">
+              <label class="age-label" for="g-year">Birth year</label>
+              <select class="field" id="g-year" required aria-describedby="g-age-err"><option value="">Year</option></select>
+            </div>
           </div>
-          <p class="hint">This is used once, to check your age. Your birth date is never stored.</p>
+          <p class="hint age-hint">This is used once, to check your age. Your birth date is never stored.</p>
         </fieldset>
         <p class="field-err" id="g-age-err" role="alert"></p>
         <label class="check"><input type="checkbox" id="g-updates"><span>Email me when new games come out. You can unsubscribe any time.</span></label>
@@ -258,6 +280,7 @@
         <h1 class="w-title">You're offline</h1>
         <p class="w-lede">Connect to the internet to sign in. Once you're signed in, your games work offline too.</p>
         <button class="btn btn-wide" type="button" id="g-retry">Try again</button>
+      </div>
       </div>
     </div>
   </section>

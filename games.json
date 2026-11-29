@@ -3,7 +3,10 @@
     "id": "last-light",
     "title": "Last Light",
     "path": "games/last-light/index.html",
+    "featured": true,
     "art": "games/last-light/art.svg",
+    "cover": "games/last-light/cover.png",
+    "coverFocus": "56% 55%",
     "palette": {
       "background": "#0d0b08",
       "text": "#f3e6cf",
@@ -11,6 +14,15 @@
     },
     "font": "Silkscreen",
     "tagline": "Keep the lantern lit. The dark is patient.",
+    "description": "Ash fell 900 feet into the old oil works when the lift cage gave way. Keep your lantern burning, hide from what lives down there, and find a way out before the light runs out.",
+    "genres": [
+      "Horror",
+      "Survival"
+    ],
+    "controls": [
+      "Keyboard",
+      "Touch"
+    ],
     "warning": "Contains horror, jump scares and flashing images.",
     "saveKey": "lastlight.v1.slot",
     "legacyKey": "lastlight.v1",

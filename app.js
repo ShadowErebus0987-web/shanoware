@@ -149,6 +149,14 @@ let games = [], gamesState = 'loading';
 function validGame(g) {
   return g && typeof g.id === 'string' && typeof g.title === 'string' && typeof g.path === 'string';
 }
+// games.json is checked like any other file: only the expected shapes get through.
+function tidyGame(g) {
+  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
+  const list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 24)).slice(0, 6) : [];
+  return { ...g, title: g.title.slice(0, 60), cover: str(g.cover, 200), art: str(g.art, 200),
+    coverFocus: /^\d{1,3}% \d{1,3}%$/.test(g.coverFocus) ? g.coverFocus : '50% 50%',
+    description: str(g.description, 320), genres: list(g.genres), controls: list(g.controls), featured: g.featured === true };
+}
 function paint(node, g) {
   const p = g.palette || {};
   node.style.setProperty('--g-bg', p.background || '#111');
@@ -246,36 +254,64 @@ function lastPlayed() {
   return null;
 }
 
-function renderContinue() {
-  const host = $('continue');
-  if (gamesState === 'loading') { host.replaceChildren(el('div', 'skeleton')); return; }
-  const pick = gamesState === 'ok' && lastPlayed();
-  if (!pick) {
-    const box = el('div', 'cart-empty');
-    box.append(el('strong', null, 'Nothing in the slot yet'),
-      el('p', null, gamesState === 'error' ? "Your games couldn't load. Open the Library to try again." : 'Pick a game from the Library and your last save will wait for you here.'),
-      button('btn btn-brand', 'Open Library', () => showTab('library')));
-    host.replaceChildren(box);
+// A game's picture: its cover (a real gameplay frame), else its small art, else its initial on its own colours.
+function cover(g, cls) {
+  const box = el('span', cls);
+  paint(box, g);
+  const blank = () => { box.classList.add('is-blank'); box.append(el('span', 'cover-initial', g.title.trim()[0] || '?')); };
+  const src = g.cover || g.art;
+  if (!src) { blank(); return box; }
+  const img = el('img');
+  img.src = src; img.alt = ''; img.decoding = 'async';
+  if (g.cover) { img.style.objectPosition = g.coverFocus; box.style.setProperty('--focus', g.coverFocus); } else box.classList.add('is-art');
+  img.addEventListener('error', () => { img.remove(); box.classList.remove('is-art'); blank(); }, { once: true });
+  box.append(img);
+  return box;
+}
+function flameMark(cls) { const f = el('img', cls); f.src = 'icons/flame.svg'; f.alt = ''; f.width = 16; f.height = 24; return f; }
+const featuredGame = () => games.find(g => g.featured) || games[0];
+const firstFree = g => (readSlots(g).find(s => !s.used) || readSlots(g)[0]).n;
+// The newest save of one game.
+function latestSlot(g) {
+  let best = null;
+  for (const s of readSlots(g)) if (s.used && (!best || (s.meta?.updated || 0) > (best.meta?.updated || 0))) best = s;
+  return best;
+}
+
+// Home: a returning player's last game with Continue first; otherwise the featured game from games.json.
+function renderFeature() {
+  const host = $('feature');
+  if (gamesState === 'loading') { host.replaceChildren(el('div', 'skeleton feature-skel')); return; }
+  if (gamesState !== 'ok' || !games.length) {
+    host.replaceChildren(stateBox('!', gamesState === 'error' ? "Your games couldn't load" : 'No games yet',
+      gamesState === 'error' ? 'Check your connection, then try again. Games you have opened before still work offline.' : 'New games will appear here as soon as they are released.',
+      gamesState === 'error' ? button('btn', 'Try again', loadGames) : null));
     return;
   }
-  const { g, s } = pick;
-  const wrap = el('div', 'cart-wrap'), cart = el('article', 'cart');
-  paint(cart, g);
-  cart.setAttribute('aria-label', `Continue ${g.title}, save ${s.n}`);
-  const label = el('div', 'cart-label');
-  label.append(el('h2', 'cart-title', g.title), el('span', 'cart-slot', `Save ${s.n}`));
-  const win = el('div', 'cart-window'), art = el('div', 'cart-art');
-  if (g.art) { const img = el('img'); img.src = g.art; img.alt = ''; img.width = 56; img.height = 70; art.append(img); }
-  const m = progressParts(s.meta).length ? meters(s.meta) : el('p', 'meter-top', 'Saved game');
-  win.append(art, m);
-  cart.append(label, win);
-  const when = ago(s.meta?.updated);
-  if (when) cart.append(withNums('cart-when', when));
-  const go = button('btn btn-accent', null, () => play(g, s.n));
-  go.append(icon('play'), 'Continue');
-  cart.append(go);
-  wrap.append(cart);
-  host.replaceChildren(wrap);
+  const pick = lastPlayed(), g = pick ? pick.g : featuredGame();
+  const card = el('article', 'feature');
+  paint(card, g);
+  card.setAttribute('aria-labelledby', 'feature-title');
+  const body = el('div', 'feature-body'), kicker = el('p', 'feature-kicker');
+  kicker.append(flameMark('kicker-flame'), pick ? `Save ${pick.s.n}` : 'Featured game');
+  const when = pick && ago(pick.s.meta?.updated);
+  if (when) kicker.append(' · ', withNums(null, when));
+  const h = el('h2', 'feature-title', g.title);
+  h.id = 'feature-title';
+  body.append(kicker, h);
+  if (g.tagline) body.append(el('p', 'feature-tag', g.tagline));
+  if (pick && progressParts(pick.s.meta).length) body.append(meters(pick.s.meta));
+  const actions = el('div', 'feature-actions');
+  const go = button('btn btn-brand btn-play', null, () => play(g, pick ? pick.s.n : firstFree(g)));
+  go.append(icon('play'), `${pick ? 'Continue' : 'Play'} ${g.title}`);
+  const browse = el('a', 'feature-link', 'Browse Library');
+  browse.href = '#library';
+  browse.addEventListener('click', e => { e.preventDefault(); showTab('library'); $('tab-library').focus({ preventScroll: true }); });
+  actions.append(go, browse);
+  body.append(actions);
+  if (g.warning) body.append(el('p', 'feature-warn', g.warning.slice(0, 140)));
+  card.append(cover(g, 'feature-art'), body);
+  host.replaceChildren(card);
 }
 
 /* ---------- What's new ---------- */
@@ -342,12 +378,41 @@ function renderBadge() {
   home.setAttribute('aria-label', unread ? 'Home, unread updates' : 'Home');
 }
 
-/* ---------- Library ---------- */
+/* ---------- Library: a shelf of Shanoware cartridges ---------- */
+let libQuery = '', libGenre = '';
+const BIG_SHELF = 6; // from this many games, the shelf gets search and genre filters
+// One cartridge: the shared Shanoware shell, the game's own label, its title underneath.
+function cartridge(g) {
+  const used = readSlots(g).filter(s => s.used).length;
+  const b = button('cartridge', null, () => openGame(g, true, label));
+  b.dataset.id = g.id;
+  paint(b, g);
+  const shell = el('span', 'cart-shell'), label = cover(g, 'cart-label');
+  shell.setAttribute('aria-hidden', 'true');
+  shell.append(el('span', 'cart-grip'), label, flameMark('cart-flame'));
+  const meta = [g.genres[0], used ? `${used} save${used > 1 ? 's' : ''}` : 'New'].filter(Boolean).join(' · ');
+  b.append(shell, el('span', 'cart-name', g.title), el('span', 'cart-meta', meta));
+  return b;
+}
+function renderGenres() {
+  const box = $('lib-genres'), all = [...new Set(games.flatMap(g => g.genres))].sort();
+  if (libGenre && !all.includes(libGenre)) libGenre = '';
+  box.replaceChildren(...['', ...all].map(name => {
+    const c = button('chip', name || 'All', () => { libGenre = name; markGenres(); renderLibrary(); });
+    c.dataset.genre = name;
+    return c;
+  }));
+  markGenres();
+}
+function markGenres() { $('lib-genres').querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c.dataset.genre === libGenre)); }
+$('lib-search').addEventListener('input', e => { libQuery = e.target.value; renderLibrary(); });
 function renderLibrary() {
   const lib = $('library');
   lib.replaceChildren();
+  lib.className = 'shelf';
   lib.toggleAttribute('aria-busy', gamesState === 'loading');
   $('game-count').textContent = gamesState === 'ok' ? (games.length === 1 ? '1 game' : `${games.length} games`) : '';
+  $('lib-tools').hidden = !(gamesState === 'ok' && games.length >= BIG_SHELF);
   if (gamesState === 'loading') { lib.append(el('div', 'skeleton'), el('div', 'skeleton')); return; }
   if (gamesState === 'error') {
     lib.append(stateBox('!', "Couldn't load your games",
@@ -356,19 +421,24 @@ function renderLibrary() {
     return;
   }
   if (!games.length) { lib.append(stateBox('[ ]', 'No games yet', 'New games will appear here as soon as they are released.')); return; }
-  for (const g of games) {
-    const b = button('tile', null, () => openGame(g));
-    b.dataset.id = g.id;
-    paint(b, g);
-    const art = el('span', 'tile-art');
-    if (g.art) { const img = el('img'); img.src = g.art; img.alt = ''; img.width = 48; img.height = 60; art.append(img); }
-    const used = readSlots(g).filter(s => s.used).length;
-    const text = el('span', 'tile-text');
-    text.append(el('span', 'tile-title', g.title), el('span', 'tile-tag', g.tagline || ''),
-      el('span', 'tile-meta', used ? `${used} save${used > 1 ? 's' : ''}` : 'New'));
-    b.append(art, text);
-    lib.append(b);
+  if (games.length === 1) { // one game: a deliberate cover size, with room for what it is
+    const g = games[0], wrap = el('div', 'shelf-one'), info = el('div', 'shelf-info'), cart = cartridge(g);
+    info.append(el('h2', 'shelf-title', g.title));
+    if (g.genres.length) info.append(el('p', 'shelf-genres', g.genres.join(' · ')));
+    if (g.description || g.tagline) info.append(el('p', 'shelf-desc', g.description || g.tagline));
+    info.append(button('btn btn-brand', 'Open game', () => openGame(g, true, cart.querySelector('.cart-label'))));
+    wrap.append(cart, info);
+    lib.className = 'shelf shelf-single';
+    lib.append(wrap);
+    return;
   }
+  const q = libQuery.trim().toLowerCase();
+  const shown = games.filter(g => (!q || g.title.toLowerCase().includes(q)) && (!libGenre || g.genres.includes(libGenre)));
+  if (!shown.length) lib.append(stateBox('?', 'No games match', 'Try another title or genre.', button('btn', 'Show all games', () => {
+    libQuery = ''; libGenre = ''; $('lib-search').value = ''; markGenres(); renderLibrary();
+  })));
+  for (const g of shown) lib.append(cartridge(g));
+  if (games.length >= BIG_SHELF) $('lib-status').textContent = `${shown.length} of ${games.length} games shown`;
 }
 
 /* ---------- Progress ---------- */
@@ -441,7 +511,7 @@ function renderAvatars() {
   renderGreeting();
 }
 
-function renderAll() { renderContinue(); renderLibrary(); renderProgress(); renderTotals(); renderAvatars(); if (current) renderSlots(); }
+function renderAll() { renderFeature(); renderLibrary(); renderProgress(); renderTotals(); renderAvatars(); if (current) renderSlots(); }
 
 async function loadGames() {
   gamesState = 'loading'; renderAll();
@@ -449,10 +519,11 @@ async function loadGames() {
     const r = await fetch('games.json');
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    games = (Array.isArray(data) ? data : []).filter(validGame);
+    games = (Array.isArray(data) ? data : []).filter(validGame).map(tidyGame);
     games.forEach(migrateLegacy);
     gamesState = 'ok';
   } catch { gamesState = 'error'; }
+  if (gamesState === 'ok') renderGenres();
   renderAll();
   const fromHash = gamesState === 'ok' && games.find(g => '#' + g.id === location.hash);
   if (fromHash) { history.replaceState(null, '', location.pathname); showTab('library'); openGame(fromHash); }
@@ -463,9 +534,19 @@ const screen = $('game');
 let current = null;
 
 function renderSlots() {
-  const g = current, list = $('g-slots');
+  const g = current, list = $('g-slots'), slots = readSlots(g), used = slots.filter(s => s.used), latest = latestSlot(g);
+  // Play: the newest save, or a new game in the first free slot.
+  const p = $('g-play');
+  p.replaceChildren(icon('play'), latest ? `Continue · Save ${latest.n}` : 'Play');
+  $('g-new').hidden = !latest;
+  const facts = $('g-facts');
+  facts.replaceChildren();
+  const fact = (k, v) => { const d = el('div'); d.append(el('dt', null, k), withNums('fact-v', v)); facts.append(d); };
+  if (g.controls.length) fact('Controls', g.controls.join(', '));
+  if (g.genres.length) fact('Genre', g.genres.join(', '));
+  fact('Saves', `${used.length} of ${slots.length} used` + (latest && ago(latest.meta?.updated) ? ` · ${ago(latest.meta.updated)}` : ''));
   list.replaceChildren();
-  for (const s of readSlots(g)) {
+  for (const s of slots) {
     const li = el('li', 'slot-row');
     const b = button('slot' + (s.used ? '' : ' empty'), null, () => play(g, s.n));
     const name = el('span', 'slot-name');
@@ -491,23 +572,31 @@ function renderSlots() {
   }
 }
 
-function openGame(g, push = true) {
-  current = g;
-  paint(screen, g);
-  $('g-title').textContent = g.title;
-  $('g-tag').textContent = g.tagline || '';
-  $('g-warn').hidden = !g.warning;
-  $('g-warn').textContent = typeof g.warning === 'string' ? 'Warning: ' + g.warning.slice(0, 140) : '';
-  const art = $('g-art');
-  art.hidden = !g.art;
-  if (g.art) art.src = g.art;
-  renderSlots();
-  if (push) history.pushState({ game: g.id }, '');
-  screen.inert = false;
-  screen.scrollTop = 0;
-  document.body.classList.add('in-game');
-  screen.classList.add('open');
-  $('g-back').focus({ preventScroll: true });
+// fromEl: the cartridge label that was picked; its picture carries over into the detail view.
+function openGame(g, push = true, fromEl = null) {
+  const open = () => {
+    current = g;
+    paint(screen, g);
+    $('g-title').textContent = g.title;
+    $('g-tag').textContent = g.tagline || '';
+    $('g-warn').hidden = !g.warning;
+    $('g-warn').textContent = typeof g.warning === 'string' ? 'Warning: ' + g.warning.slice(0, 140) : '';
+    $('g-desc').textContent = g.description;
+    $('g-desc').hidden = !g.description;
+    $('g-cover').replaceChildren(cover(g, 'detail-label'));
+    renderSlots();
+    if (push) history.pushState({ game: g.id }, '');
+    screen.inert = false;
+    screen.scrollTop = 0;
+    document.body.classList.add('in-game');
+    screen.classList.add('open');
+    $('g-back').focus({ preventScroll: true });
+  };
+  if (!fromEl || !document.startViewTransition || reduced.matches) { open(); return; }
+  fromEl.style.viewTransitionName = 'cover';
+  screen.classList.add('instant');
+  const t = document.startViewTransition(() => { fromEl.style.viewTransitionName = ''; open(); $('g-cover').firstChild.style.viewTransitionName = 'cover'; });
+  t.finished.finally(() => { screen.classList.remove('instant'); const c = $('g-cover').firstChild; if (c) c.style.viewTransitionName = ''; });
 }
 
 function closeGame() {
@@ -516,7 +605,7 @@ function closeGame() {
   document.body.classList.remove('in-game');
   screen.inert = true;
   renderAll(); // save counts may have changed
-  document.querySelector(`.tile[data-id="${CSS.escape(current.id)}"]`)?.focus({ preventScroll: true });
+  document.querySelector(`.cartridge[data-id="${CSS.escape(current.id)}"]`)?.focus({ preventScroll: true });
   current = null;
 }
 
@@ -526,6 +615,7 @@ addEventListener('keydown', e => {
   if (e.key === 'Escape' && current && !$('confirm').open) $('g-back').click();
 });
 
+$('g-play').addEventListener('click', () => { const l = latestSlot(current); play(current, l ? l.n : firstFree(current)); });
 $('g-new').addEventListener('click', () => {
   const free = readSlots(current).find(s => !s.used);
   if (free) play(current, free.n);
@@ -742,14 +832,16 @@ async function startCloud() {
 const gateSteps = [...document.querySelectorAll('.g-step')];
 function gate(step, text) {
   $('gate').hidden = false;
+  $('app').inert = true; // while the gate is up, keyboards and screen readers reach only it
   gateSteps.forEach(g => { g.hidden = g.dataset.g !== step; });
   if (text) $('g-working').textContent = text;
   const shown = gateSteps.find(g => g.dataset.g === step);
+  $('gate').setAttribute('aria-labelledby', shown.querySelector('h1')?.id || 'gate-h');
   shown.querySelector('input:not([type=checkbox]), select, button')?.focus({ preventScroll: true });
 }
 let gateDone;
 const gatePassed = new Promise(res => { gateDone = res; });
-function openApp() { $('gate').hidden = true; gateDone(); renderAccount(); syncAll(); }
+function openApp() { $('gate').hidden = true; $('app').inert = false; gateDone(); renderAccount(); syncAll(); }
 
 async function accountGate() {
   if (store.get(KEY.ageBlocked)) { configured = true; gate('blocked'); return gatePassed; }
@@ -757,6 +849,7 @@ async function accountGate() {
     if (store.get(KEY.ageOk)) return;
     const form = $('g-month').closest('form');
     form.querySelector('h1').textContent = 'Before you start';
+    $('g-intro').hidden = false;
     $('g-updates').closest('label').hidden = true;
     $('g-create').textContent = 'Continue';
     gate('signup'); return gatePassed;
@@ -883,10 +976,12 @@ function is13(year, month) {
   return turns13 <= new Date();
 }
 let creating = false;
+for (const id of ['g-month', 'g-year']) $(id).addEventListener('change', () => { $(id).removeAttribute('aria-invalid'); if ($('g-month').value && $('g-year').value) $('g-age-err').textContent = ''; });
 $('g-month').closest('form').addEventListener('submit', async e => {
   e.preventDefault();
   if (creating) return;
   const m = +$('g-month').value, y = +$('g-year').value;
+  $('g-month').setAttribute('aria-invalid', !m); $('g-year').setAttribute('aria-invalid', !y);
   if (!m || !y) { $('g-age-err').textContent = 'Choose the month and year you were born.'; (m ? $('g-year') : $('g-month')).focus(); return; }
   $('g-age-err').textContent = '';
   if (!is13(y, m)) {
