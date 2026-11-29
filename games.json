@@ -48,6 +48,54 @@
         "name": "Ash, in the sludge",
         "src": "games/last-light/avatars/ash-in-the-sludge.png"
       }
-    ]
+    ],
+    "help": [
+      [
+        "Move",
+        "W A S D or arrow keys",
+        "Joystick"
+      ],
+      [
+        "Run",
+        "Shift (hold)",
+        "RUN (hold)"
+      ],
+      [
+        "Use, talk, hide",
+        "Space or Enter",
+        "USE"
+      ],
+      [
+        "Lantern dimmer / brighter",
+        "Q / E",
+        "- / +"
+      ],
+      [
+        "Pour oil",
+        "F",
+        "POUR"
+      ],
+      [
+        "Bag",
+        "Tab",
+        "BAG"
+      ],
+      [
+        "Journal",
+        "B",
+        "BOOK"
+      ],
+      [
+        "Reload film",
+        "R",
+        "LOAD"
+      ],
+      [
+        "Pause",
+        "Esc or P",
+        "PAUSE"
+      ]
+    ],
+    "helpNote": "Keys can be changed in the game's own Settings, under Keys. Games play sideways on phones."
   }
 ]

@@ -637,3 +637,36 @@ select.field, .gate select.field {
   .gate-main > .g-step:not([hidden]) { display: flex; flex-direction: column; gap: 12px; height: 100%; }
   .gate-main > .g-step > .btn:last-child { margin-top: auto; }
 }
+
+/* ---------- Home: the newest three updates, and a way to all of them ---------- */
+.block-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.block-row .block-h { margin-bottom: 0; }
+.more-link { display: inline-flex; align-items: center; min-height: 44px; font: 11px/1 var(--pixel); letter-spacing: .06em; }
+
+/* ---------- Updates ---------- */
+#updates-filter { margin-bottom: 16px; }
+.updates { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.update { padding: 16px; background: var(--surface); border: 2px solid var(--line); border-left: 4px solid var(--line); }
+.update.unread { border-left-color: var(--flame); }
+.update-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--muted); }
+.update-tag { font: 10px/1 var(--pixel); letter-spacing: .1em; text-transform: uppercase; color: var(--brand-ink); }
+.update-new { font: 10px/1 var(--pixel); letter-spacing: .1em; text-transform: uppercase; padding: 3px 6px; background: var(--flame); color: #fff; }
+.update-title { margin: 10px 0 6px; font: 700 15px/1.3 var(--pixel); letter-spacing: .03em; }
+.update-body { color: var(--text); opacity: .9; white-space: pre-line; }
+
+/* ---------- Help ---------- */
+.keys { clear: both; width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 15px; }
+.keys caption { text-align: left; margin-bottom: 8px; font: 700 12px/1 var(--pixel); letter-spacing: .08em; color: var(--brand-ink); }
+.keys th, .keys td { padding: 9px 8px 9px 0; text-align: left; vertical-align: top; border-top: 2px solid var(--line); }
+.keys thead th { font: 10px/1.2 var(--pixel); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); border-top: 0; }
+.keys tbody th { font-weight: 400; color: var(--muted); }
+.keys + .hint { margin-top: 10px; }
+.faq { clear: both; display: grid; gap: 4px; margin: 4px 0 14px; }
+.faq dt { margin-top: 12px; font: 700 13px/1.3 var(--pixel); letter-spacing: .03em; }
+.faq dd { margin: 0; color: var(--muted); }
+#help-mail { text-decoration: none; }
+
+/* Seven tabs: on a narrow top or bottom bar the labels get a little smaller so none is cut off. */
+@media (max-width: 480px) {
+  body[data-bar="bottom"] .tabbtn, body[data-bar="top"] .tabbtn { font-size: 8px; letter-spacing: 0; gap: 6px; min-width: 0; }
+}

@@ -1,8 +1,22 @@
 [
   {
+    "id": "2026-11-redesign",
+    "date": "2026-11-29",
+    "title": "A new look for Shanoware",
+    "body": "Home now features one game, the Library is a shelf of cartridges, and there are new Updates and Help tabs. Email sign-in is off for now, so your saves stay on this device. Use Settings, Export saves to keep a copy."
+  },
+  {
+    "id": "2026-11-last-light-update",
+    "date": "2026-11-14",
+    "game": "last-light",
+    "title": "Last Light: the big update",
+    "body": "Seven new creatures roam the works, from the Roughneck to the Timekeeper. Hide in lockers, read the workers' diaries, play their tapes, and wear a hard hat or vest that takes one hit. Save points now keep your night, and the game opens with a new story and title screen."
+  },
+  {
     "id": "2026-11-launch",
     "date": "2026-11-07",
     "title": "Shanoware is open",
-    "body": "Last Light is the first game here. Pick it from the Library, and any saves you already had are waiting in Save 1."
+    "body": "Last Light is the first game here. Pick it from the Library, and any saves you already had are waiting in Save 1.",
+    "game": "last-light"
   }
 ]

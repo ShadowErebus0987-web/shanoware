@@ -28,6 +28,8 @@
     <symbol id="i-progress" viewBox="0 0 8 8"><path d="M0 5h2v3H0zM3 3h2v5H3zM6 0h2v8H6z" fill="currentColor"/></symbol>
     <symbol id="i-profile" viewBox="0 0 8 8"><path d="M2 0h4v4H2zM1 5h6v1H1zM0 6h8v2H0z" fill="currentColor"/></symbol>
     <symbol id="i-settings" viewBox="0 0 8 8"><path d="M1 1h6v1H1zM5 0h1v3H5zM1 4h6v1H1zM2 3h1v3H2zM1 7h6v1H1zM4 6h1v2H4z" fill="currentColor"/></symbol>
+    <symbol id="i-updates" viewBox="0 0 8 8"><path d="M1 0h6v8H1zM2 1h4v1H2zM2 3h4v1H2zM2 5h3v1H2z" fill="currentColor" fill-rule="evenodd"/></symbol>
+    <symbol id="i-help" viewBox="0 0 8 8"><path d="M2 0h4v1H2zM1 1h1v2H1zM6 1h1v3H6zM5 4h1v1H5zM3 5h2v1H3zM3 7h2v1H3z" fill="currentColor"/></symbol>
     <symbol id="i-back" viewBox="0 0 8 8"><path d="M1 3h6v2H1zM2 2h1v4H2zM3 1h1v6H3z" fill="currentColor"/></symbol>
     <symbol id="i-trash" viewBox="0 0 8 8"><path d="M1 1h6v1H1zM3 0h2v1H3zM2 2h4v6H2zM3 3h1v4H3zM4 3h1v4H4z" fill="currentColor" fill-rule="evenodd"/></symbol>
     <symbol id="i-play" viewBox="0 0 8 8"><path d="M1 0h2v8H1zM3 1h2v6H3zM5 2h2v4H5zM7 3h1v2H7z" fill="currentColor"/></symbol>
@@ -57,7 +59,7 @@
         </header>
         <div id="feature"></div>
         <section class="block news-block" aria-labelledby="news-h">
-          <h2 class="block-h" id="news-h">What's new</h2>
+          <div class="block-row"><h2 class="block-h" id="news-h">What's new</h2><a class="more-link" href="#updates" id="all-updates">All updates</a></div>
           <ul class="news" id="news" aria-live="polite"></ul>
         </section>
       </section>
@@ -74,6 +76,15 @@
         </div>
         <p class="sr" id="lib-status" role="status"></p>
         <div id="library"></div>
+      </section>
+
+      <section class="tab" data-tab="updates" data-label="Updates">
+        <header class="tab-head">
+          <h1 class="title">Updates</h1>
+          <p class="tab-sub" id="updates-count"></p>
+        </header>
+        <div class="chips" id="updates-filter" role="group" aria-label="Show updates for" hidden></div>
+        <ol class="updates" id="updates"></ol>
       </section>
 
       <section class="tab" data-tab="progress" data-label="Progress">
@@ -176,6 +187,41 @@
           <h2 class="legend" id="about-h">About</h2>
           <p class="hint">Shanoware is the home for every game made by Shano. Pick up where you left off, track your endings and unlocks, and get new games as soon as they drop. Starting with Last Light, a pixel-art horror game where your lantern is the only thing keeping the dark away.</p>
           <p class="hint">Games, art, characters and code by Shano. Fonts: Silkscreen (copyright 2001 The Silkscreen Project Authors) and Pixelify Sans (copyright 2021 The Pixelify Sans Project Authors), both under the SIL Open Font License 1.1.</p>
+          <p class="links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
+        </section>
+      </section>
+      <section class="tab" data-tab="help" data-label="Help">
+        <header class="tab-head"><h1 class="title">Help</h1></header>
+        <section class="group" aria-labelledby="help-controls-h">
+          <h2 class="legend" id="help-controls-h">Controls</h2>
+          <div id="help-controls"></div>
+        </section>
+        <section class="group" aria-labelledby="help-faq-h">
+          <h2 class="legend" id="help-faq-h">Common problems</h2>
+          <dl class="faq">
+            <dt>A game won't open</dt>
+            <dd>Open it once while you're online. After that it works offline too. If it still won't start, use Report a problem below.</dd>
+            <dt>There's no sound</dt>
+            <dd>Check Settings, Sound, and your device's volume and silent switch. Phones only allow sound after your first tap in a game.</dd>
+            <dt>My saves are gone</dt>
+            <dd>Saves live in this browser on this device, so another browser or phone won't have them. If you exported a copy, use Settings, Import saves.</dd>
+            <dt>The touch buttons are hard to reach</dt>
+            <dd>Settings, Touch controls lets you change their size and see-through level, or switch them to the left-handed side.</dd>
+          </dl>
+          <button class="btn" type="button" id="help-settings">Open Settings</button>
+        </section>
+        <section class="group" aria-labelledby="help-report-h">
+          <h2 class="legend" id="help-report-h">Report a problem</h2>
+          <p class="hint">Copy a report, then paste it into an email to <a href="mailto:contact@shanoware.com">contact@shanoware.com</a>. It holds your recent errors, your browser and the time. Nothing is sent unless you send it.</p>
+          <div class="btn-row">
+            <button class="btn btn-brand" type="button" id="help-copy">Copy problem report</button>
+            <a class="btn" id="help-mail" href="mailto:contact@shanoware.com?subject=Shanoware%20problem">Email Shano</a>
+          </div>
+          <p class="hint msg" id="help-msg" role="status"></p>
+        </section>
+        <section class="group" aria-labelledby="help-legal-h">
+          <h2 class="legend" id="help-legal-h">Contact and policies</h2>
+          <p class="hint">Questions, or requests about your data: <a href="mailto:contact@shanoware.com">contact@shanoware.com</a></p>
           <p class="links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
         </section>
       </section>

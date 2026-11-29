@@ -85,6 +85,7 @@ const tabBtns = sections.map(sec => {
   return b;
 });
 function showTab(id) {
+  if (id === 'updates') setTimeout(markAllRead); // after this render, so this visit still shows what was new
   sections.forEach((sec, i) => {
     const on = sec.dataset.tab === id;
     sec.hidden = !on;
@@ -149,13 +150,45 @@ let games = [], gamesState = 'loading';
 function validGame(g) {
   return g && typeof g.id === 'string' && typeof g.title === 'string' && typeof g.path === 'string';
 }
+/* ---------- Help ---------- */
+function renderHelp() {
+  const box = $('help-controls');
+  box.replaceChildren();
+  if (gamesState !== 'ok') { box.append(el('p', 'hint', gamesState === 'loading' ? 'Loading…' : "Controls show once your games load.")); return; }
+  for (const g of games.filter(g => g.help.length)) {
+    const t = el('table', 'keys'), cap = el('caption', null, g.title), head = el('tr');
+    head.append(el('th', null, 'Action'), el('th', null, 'Keyboard'), el('th', null, 'Touch'));
+    head.querySelectorAll('th').forEach(th => th.scope = 'col');
+    const body = el('tbody');
+    for (const [a, k, tc] of g.help) { const r = el('tr'), th = el('th', null, a); th.scope = 'row'; r.append(th, el('td', null, k), el('td', null, tc)); body.append(r); }
+    const thead = el('thead'); thead.append(head);
+    t.append(cap, thead, body);
+    box.append(t);
+    if (g.helpNote) box.append(el('p', 'hint', g.helpNote));
+  }
+  if (!box.children.length) box.append(el('p', 'hint', 'Each game explains its controls when it starts.'));
+}
+$('help-settings').addEventListener('click', () => { showTab('settings'); $('tab-settings').focus({ preventScroll: true }); });
+$('all-updates').addEventListener('click', e => { e.preventDefault(); showTab('updates'); $('tab-updates').focus({ preventScroll: true }); });
+// The report is only copied; the person decides whether to send it.
+$('help-copy').addEventListener('click', async () => {
+  const errs = errorLog().slice(-20).map(e => `${new Date(e.t).toISOString()} ${e.page} ${e.msg} ${e.src || ''}`);
+  const report = ['Shanoware problem report', `Time: ${new Date().toISOString()}`, `Browser: ${navigator.userAgent}`,
+    `Screen: ${innerWidth}x${innerHeight}`, `Online: ${navigator.onLine ? 'yes' : 'no'}`, '', 'Recent errors:', ...(errs.length ? errs : ['none'])].join('\n');
+  const msg = $('help-msg');
+  try { await navigator.clipboard.writeText(report); msg.textContent = 'Copied. Paste it into your email, and say what you were doing when it happened.'; msg.classList.remove('bad'); }
+  catch { msg.textContent = "Couldn't copy here. Use Settings, Download my data, and attach that file instead."; msg.classList.add('bad'); }
+});
+
 // games.json is checked like any other file: only the expected shapes get through.
 function tidyGame(g) {
   const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
   const list = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim().slice(0, 24)).slice(0, 6) : [];
   return { ...g, title: g.title.slice(0, 60), cover: str(g.cover, 200), art: str(g.art, 200),
     coverFocus: /^\d{1,3}% \d{1,3}%$/.test(g.coverFocus) ? g.coverFocus : '50% 50%',
-    description: str(g.description, 320), genres: list(g.genres), controls: list(g.controls), featured: g.featured === true };
+    description: str(g.description, 320), genres: list(g.genres), controls: list(g.controls), featured: g.featured === true,
+    help: (Array.isArray(g.help) ? g.help : []).filter(r => Array.isArray(r) && r.length === 3 && r.every(x => typeof x === 'string')).slice(0, 20).map(r => r.map(x => x.slice(0, 40))),
+    helpNote: str(g.helpNote, 200) };
 }
 function paint(node, g) {
   const p = g.palette || {};
@@ -327,7 +360,7 @@ async function loadNews() {
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
     news = (Array.isArray(data) ? data : []).filter(validNews)
-      .map(n => ({ id: n.id.slice(0, 64), date: n.date, title: n.title.slice(0, 80), body: n.body.slice(0, 600) }))
+      .map(n => ({ id: n.id.slice(0, 64), date: n.date, title: n.title.slice(0, 80), body: n.body.slice(0, 600), game: typeof n.game === 'string' ? n.game.slice(0, 64) : '' }))
       .sort((a, b) => b.date.localeCompare(a.date));
     newsState = 'ok';
   } catch { newsState = 'error'; }
@@ -345,7 +378,7 @@ function renderNews() {
   } else if (!news.length) {
     list.append(el('li', 'news-note', 'No updates yet. News about games and changes will show up here.'));
   }
-  for (const n of newsState === 'ok' ? news : []) {
+  for (const n of newsState === 'ok' ? news.slice(0, 3) : []) {
     const li = el('li'), b = el('button', 'news-item' + (read.has(n.id) ? '' : ' unread'));
     b.type = 'button';
     b.setAttribute('aria-expanded', 'false');
@@ -369,13 +402,57 @@ function renderNews() {
     li.append(b);
     list.append(li);
   }
+  $('all-updates').hidden = newsState !== 'ok' || !news.length;
+  renderUpdates();
   renderBadge();
 }
+// The unread dot sits on the Updates tab, where every update lives.
 function renderBadge() {
-  const read = readIds(), unread = news.some(n => !read.has(n.id)), home = $('tab-home');
-  home.querySelector('.dot')?.remove();
-  if (unread) { const d = el('i', 'dot'); d.setAttribute('aria-hidden', 'true'); home.append(d); }
-  home.setAttribute('aria-label', unread ? 'Home, unread updates' : 'Home');
+  const read = readIds(), unread = news.some(n => !read.has(n.id)), tab = $('tab-updates');
+  tab.querySelector('.dot')?.remove();
+  if (unread) { const d = el('i', 'dot'); d.setAttribute('aria-hidden', 'true'); tab.append(d); }
+  tab.setAttribute('aria-label', unread ? 'Updates, unread' : 'Updates');
+}
+
+/* ---------- Updates: every update, newest first, by game ---------- */
+let updatesGame = '';
+const gameTitle = id => games.find(g => g.id === id)?.title || '';
+function renderUpdates() {
+  const list = $('updates'), read = readIds();
+  list.replaceChildren();
+  $('updates-count').textContent = newsState === 'ok' ? (news.length === 1 ? '1 update' : `${news.length} updates`) : '';
+  // a filter only once updates are about more than one thing
+  const tags = [...new Set(news.map(n => n.game).filter(gameTitle))];
+  const filter = $('updates-filter');
+  filter.hidden = !(newsState === 'ok' && tags.length && news.length > tags.length);
+  if (!filter.hidden) {
+    if (updatesGame && updatesGame !== 'shanoware' && !tags.includes(updatesGame)) updatesGame = '';
+    filter.replaceChildren(...[['', 'All'], ...tags.map(id => [id, gameTitle(id)]), ['shanoware', 'Shanoware']].map(([id, label]) => {
+      const c = button('chip', label, () => { updatesGame = id; renderUpdates(); filter.querySelector(`[data-game="${CSS.escape(id)}"]`)?.focus(); });
+      c.dataset.game = id;
+      c.setAttribute('aria-pressed', id === updatesGame);
+      return c;
+    }));
+  }
+  if (newsState === 'loading') { list.append(el('li', 'skeleton')); return; }
+  if (newsState === 'error') { const li = el('li', 'news-note'); li.append(el('span', null, "Couldn't load updates."), button('btn', 'Try again', loadNews)); list.append(li); return; }
+  const shown = news.filter(n => !updatesGame || (updatesGame === 'shanoware' ? !gameTitle(n.game) : n.game === updatesGame));
+  if (!shown.length) { list.append(el('li', 'news-note', 'No updates here yet.')); return; }
+  for (const n of shown) {
+    const li = el('li', 'update' + (read.has(n.id) ? '' : ' unread'));
+    const [y, mo, d] = n.date.split('-').map(Number);
+    const top = el('p', 'update-top');
+    top.append(withNums('update-date', dateFmt.format(new Date(y, mo - 1, d))), el('span', 'update-tag', gameTitle(n.game) || 'Shanoware'));
+    if (!read.has(n.id)) top.append(el('span', 'update-new', 'New'));
+    li.append(top, el('h2', 'update-title', n.title), el('p', 'update-body', n.body));
+    list.append(li);
+  }
+}
+// Opening Updates counts as reading them; the "New" marks stay until the next visit to the tab.
+function markAllRead() {
+  if (newsState !== 'ok' || !news.length) return;
+  store.set(KEY.newsRead, JSON.stringify([...new Set([...readIds(), ...news.map(n => n.id)])].slice(-200)));
+  renderBadge();
 }
 
 /* ---------- Library: a shelf of Shanoware cartridges ---------- */
@@ -511,7 +588,7 @@ function renderAvatars() {
   renderGreeting();
 }
 
-function renderAll() { renderFeature(); renderLibrary(); renderProgress(); renderTotals(); renderAvatars(); if (current) renderSlots(); }
+function renderAll() { renderFeature(); renderLibrary(); renderHelp(); renderProgress(); renderTotals(); renderAvatars(); if (current) renderSlots(); }
 
 async function loadGames() {
   gamesState = 'loading'; renderAll();
