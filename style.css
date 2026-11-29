@@ -668,7 +668,8 @@ select.field, .gate select.field {
 
 
 .news-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 6px; font: 12px/1 var(--pixel); letter-spacing: .05em; }
-.news li > .news-link { margin: 6px 0 0 30px; }
+.news-links { display: flex; flex-wrap: wrap; gap: 0 20px; }
+.news li > .news-links { margin: 6px 0 0 30px; }
 
 /* ---------- The Menu: pops out of the bar, from whichever side the bar is on ---------- */
 .tabbar { position: relative; z-index: 5; }

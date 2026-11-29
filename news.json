@@ -9,11 +9,17 @@
     "id": "2026-11-youtube",
     "date": "2026-11-29",
     "title": "Shanoware is on YouTube",
-    "body": "Shano has a YouTube channel. Subscribe to see what's coming to Shanoware first.",
-    "link": {
-      "url": "https://youtube.com/@erebusdivinaornis_official",
-      "label": "Watch on YouTube"
-    }
+    "body": "Follow the official Shanoware Studio channel for news about Shanoware games. Shano's own channel is on YouTube too.",
+    "links": [
+      {
+        "url": "https://www.youtube.com/@Shanoware_Studio_Official",
+        "label": "Shanoware Studio on YouTube"
+      },
+      {
+        "url": "https://youtube.com/@erebusdivinaornis_official",
+        "label": "Shano's channel"
+      }
+    ]
   },
   {
     "id": "2026-11-launch",
