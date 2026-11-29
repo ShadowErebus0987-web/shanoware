@@ -601,7 +601,7 @@ function renderAvatars() {
   renderGreeting();
 }
 
-function renderAll() { renderFeature(); renderLibrary(); renderHelp(); renderProgress(); renderTotals(); renderAvatars(); if (current) renderSlots(); }
+function renderAll() { renderFeature(); renderLibrary(); renderHelp(); renderUpdates(); renderProgress(); renderTotals(); renderAvatars(); if (current) renderSlots(); }
 
 async function loadGames() {
   gamesState = 'loading'; renderAll();
