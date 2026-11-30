@@ -96,6 +96,87 @@
         "PAUSE"
       ]
     ],
-    "helpNote": "Keys can be changed in the game's own Settings, under Keys. Games play sideways on phones."
+    "helpNote": "Keys can be changed in the game's own Settings, under Keys. Games play sideways on phones.",
+    "released": "2026-11-07",
+    "endings": [
+      {
+        "id": "hatch_alone",
+        "name": "The Hatch: Alone"
+      },
+      {
+        "id": "hatch_lamp",
+        "name": "The Hatch: The Foreman's Lamp"
+      },
+      {
+        "id": "hatch_quiet",
+        "name": "The Hatch: Quiet Shift"
+      },
+      {
+        "id": "hatch_sun",
+        "name": "The Hatch: Two for the Sunrise"
+      },
+      {
+        "id": "lift_alone",
+        "name": "Going Up: Alone"
+      },
+      {
+        "id": "lift_lamp",
+        "name": "Going Up: The Foreman's Lamp"
+      },
+      {
+        "id": "lift_quiet",
+        "name": "Going Up: Quiet Shift"
+      },
+      {
+        "id": "lift_sun",
+        "name": "Going Up: Two for the Sunrise"
+      },
+      {
+        "id": "chimney_alone",
+        "name": "Up the Chimney: Alone"
+      },
+      {
+        "id": "chimney_lamp",
+        "name": "Up the Chimney: The Foreman's Lamp"
+      },
+      {
+        "id": "chimney_quiet",
+        "name": "Up the Chimney: Quiet Shift"
+      },
+      {
+        "id": "chimney_sun",
+        "name": "Up the Chimney: Two for the Sunrise"
+      },
+      {
+        "id": "drain_alone",
+        "name": "Washed Out: Alone"
+      },
+      {
+        "id": "drain_lamp",
+        "name": "Washed Out: The Foreman's Lamp"
+      },
+      {
+        "id": "drain_quiet",
+        "name": "Washed Out: Quiet Shift"
+      },
+      {
+        "id": "drain_sun",
+        "name": "Washed Out: Two for the Sunrise"
+      },
+      {
+        "id": "foreman",
+        "name": "The New Foreman"
+      },
+      {
+        "id": "secret",
+        "name": "The Last Shift Ends"
+      }
+    ]
+  },
+  {
+    "id": "next",
+    "status": "coming-soon",
+    "title": "Next Shanoware game",
+    "tagline": "In the works. It will appear here when it's ready."
   }
 ]

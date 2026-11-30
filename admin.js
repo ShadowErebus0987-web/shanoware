@@ -20,7 +20,7 @@ else {
   else {
     $('who').textContent = 'Signed in as ' + user.email;
     let games = [];
-    try { games = (await (await fetch('games.json')).json()).filter(g => g && typeof g.id === 'string'); } catch {}
+    try { games = (await (await fetch('games.json')).json()).filter(g => g && typeof g.id === 'string' && g.status !== 'coming-soon'); } catch {}
     const load = async () => {
       $('refresh').disabled = true;
       $('out').replaceChildren(el('div', 'skeleton'));

@@ -93,6 +93,7 @@ const barBtns = () => [...tabbar.querySelectorAll(':scope > .tabbtn')];
 const menuItems = () => [...menuList.querySelectorAll('.menu-item')];
 
 function showTab(id) {
+  try { sessionStorage.setItem('shanoware.tab', id); } catch {}
   if (id === 'updates') setTimeout(markAllRead); // after this render, so this visit still shows what was new
   sections.forEach((sec, i) => {
     const on = sec.dataset.tab === id;
@@ -153,7 +154,7 @@ tabbar.addEventListener('keydown', e => {
   list[i].focus();
   if (list[i] !== moreBtn) list[i].click();
 });
-showTab('home');
+showTab((() => { try { const t = sessionStorage.getItem('shanoware.tab'); return sections.some(s => s.dataset.tab === t) ? t : 'home'; } catch { return 'home'; } })());
 
 /* ---------- Tab bar position (Settings and welcome) ---------- */
 const SIDES = ['top', 'right', 'bottom', 'left'];
@@ -197,7 +198,7 @@ $('name-form').addEventListener('submit', e => {
 });
 
 /* ---------- Games and saves ---------- */
-let games = [], gamesState = 'loading';
+let games = [], upcoming = [], gamesState = 'loading';
 
 function validGame(g) {
   return g && typeof g.id === 'string' && typeof g.title === 'string' && typeof g.path === 'string';
@@ -240,7 +241,9 @@ function tidyGame(g) {
     coverFocus: /^\d{1,3}% \d{1,3}%$/.test(g.coverFocus) ? g.coverFocus : '50% 50%',
     description: str(g.description, 320), genres: list(g.genres), controls: list(g.controls), featured: g.featured === true,
     help: (Array.isArray(g.help) ? g.help : []).filter(r => Array.isArray(r) && r.length === 3 && r.every(x => typeof x === 'string')).slice(0, 20).map(r => r.map(x => x.slice(0, 40))),
-    helpNote: str(g.helpNote, 200) };
+    helpNote: str(g.helpNote, 200),
+    released: /^\d{4}-\d{2}-\d{2}$/.test(g.released) ? g.released : '',
+    endings: (Array.isArray(g.endings) ? g.endings : []).filter(e => e && typeof e.id === 'string' && typeof e.name === 'string').slice(0, 60).map(e => ({ id: e.id.slice(0, 40), name: e.name.slice(0, 60) })) };
 }
 function paint(node, g) {
   const p = g.palette || {};
@@ -357,6 +360,20 @@ function cover(g, cls) {
   return box;
 }
 function flameMark(cls) { const f = el('img', cls); f.src = 'icons/flame.svg'; f.alt = ''; f.width = 16; f.height = 24; return f; }
+// New for 60 days after release.
+const isNew = g => !!g.released && (Date.now() - new Date(g.released + 'T00:00:00').getTime()) < 60 * 864e5;
+// Ready offline: the game's page is already in the offline cache. Checked, never assumed.
+const offlineReady = new Map();
+async function checkOffline() {
+  if (!('caches' in window)) return;
+  for (const g of games) { try { offlineReady.set(g.id, !!(await caches.match(new URL(g.path, location.href).href, { ignoreSearch: true }))); } catch {} }
+  renderFeature(); renderLibrary();
+}
+function tags(g, withOffline) {
+  const box = el('p', 'tags');
+  for (const t of [...g.genres.slice(0, 2), withOffline && offlineReady.get(g.id) ? 'Works offline' : '', isNew(g) ? 'New' : ''].filter(Boolean)) box.append(el('span', 'tag' + (t === 'New' ? ' tag-new' : ''), t));
+  return box.children.length ? box : null;
+}
 const featuredGame = () => games.find(g => g.featured) || games[0];
 const firstFree = g => (readSlots(g).find(s => !s.used) || readSlots(g)[0]).n;
 // The newest save of one game.
@@ -388,9 +405,10 @@ function renderFeature() {
   h.id = 'feature-title';
   body.append(kicker, h);
   if (g.tagline) body.append(el('p', 'feature-tag', g.tagline));
+  const t = tags(g, true); if (t) body.append(t);
   if (pick && progressParts(pick.s.meta).length) body.append(meters(pick.s.meta));
   const actions = el('div', 'feature-actions');
-  const go = button('btn btn-brand btn-play', null, () => play(g, pick ? pick.s.n : firstFree(g)));
+  const go = button('btn btn-game btn-play', null, () => play(g, pick ? pick.s.n : firstFree(g)));
   go.append(icon('play'), `${pick ? 'Continue' : 'Play'} ${g.title}`);
   const browse = el('a', 'feature-link', 'Browse Library');
   browse.href = '#library';
@@ -539,8 +557,22 @@ function cartridge(g) {
   shell.setAttribute('aria-hidden', 'true');
   shell.append(el('span', 'cart-grip'), label, flameMark('cart-flame'));
   const meta = [g.genres[0], used ? `${used} save${used > 1 ? 's' : ''}` : 'New'].filter(Boolean).join(' · ');
-  b.append(shell, el('span', 'cart-name', g.title), el('span', 'cart-meta', meta));
+  const badges = [isNew(g) ? 'New' : '', offlineReady.get(g.id) ? 'Ready offline' : ''].filter(Boolean);
+  if (badges.length) { const bx = el('span', 'cart-badges'); bx.setAttribute('aria-hidden', 'true'); bx.append(...badges.map(t => el('span', 'tag' + (t === 'New' ? ' tag-new' : ''), t))); shell.append(bx); }
+  b.append(shell, el('span', 'cart-name', g.title), el('span', 'cart-meta', [meta, ...badges].join(' · ')));
   return b;
+}
+// An announced game: the same shell, an empty label, not playable.
+function comingSoon(u) {
+  const box = el('div', 'cartridge is-soon');
+  box.setAttribute('role', 'note');
+  const shell = el('span', 'cart-shell'), label = el('span', 'cart-label is-blank soon-label');
+  shell.setAttribute('aria-hidden', 'true');
+  label.append(el('span', 'soon-mark', '?'));
+  shell.append(el('span', 'cart-grip'), label, flameMark('cart-flame'));
+  box.append(shell, el('span', 'cart-name', u.title), el('span', 'cart-meta', 'Coming soon'));
+  if (u.tagline) box.append(el('span', 'cart-soon-text', u.tagline));
+  return box;
 }
 function renderGenres() {
   const box = $('lib-genres'), all = [...new Set(games.flatMap(g => g.genres))].sort();
@@ -571,13 +603,18 @@ function renderLibrary() {
   if (!games.length) { lib.append(stateBox('[ ]', 'No games yet', 'New games will appear here as soon as they are released.')); return; }
   if (games.length === 1) { // one game: a deliberate cover size, with room for what it is
     const g = games[0], wrap = el('div', 'shelf-one'), info = el('div', 'shelf-info'), cart = cartridge(g);
+    paint(info, g); // its tags and button take the game's colours
     info.append(el('h2', 'shelf-title', g.title));
     if (g.genres.length) info.append(el('p', 'shelf-genres', g.genres.join(' · ')));
     if (g.description || g.tagline) info.append(el('p', 'shelf-desc', g.description || g.tagline));
-    info.append(button('btn btn-brand', 'Open game', () => openGame(g, true, cart.querySelector('.cart-label'))));
+    const t = tags(g, true); if (t) info.append(t);
+    const open = button('btn btn-game', 'Open game', () => openGame(g, true, cart.querySelector('.cart-label')));
+    paint(open, g);
+    info.append(open);
     wrap.append(cart, info);
     lib.className = 'shelf shelf-single';
     lib.append(wrap);
+    if (upcoming.length) { const soon = el('div', 'shelf shelf-soon'); soon.append(...upcoming.map(comingSoon)); lib.append(soon); }
     return;
   }
   const q = libQuery.trim().toLowerCase();
@@ -586,31 +623,63 @@ function renderLibrary() {
     libQuery = ''; libGenre = ''; $('lib-search').value = ''; markGenres(); renderLibrary();
   })));
   for (const g of shown) lib.append(cartridge(g));
+  if (!q && !libGenre) lib.append(...upcoming.map(comingSoon));
   if (games.length >= BIG_SHELF) $('lib-status').textContent = `${shown.length} of ${games.length} games shown`;
 }
 
 /* ---------- Progress ---------- */
+// Endings found in any save of a game, read from the saves themselves (only ids the catalog lists count).
+function endingsFound(g) {
+  const ids = new Set(g.endings.map(e => e.id)), found = new Set();
+  for (const sl of readSlots(g)) {
+    if (!sl.used) continue;
+    const e = store.json(sl.key)?.endings;
+    if (e && typeof e === 'object') for (const k of Object.keys(e)) if (ids.has(k)) found.add(k);
+  }
+  return found;
+}
 function renderProgress() {
   const host = $('progress');
   host.replaceChildren();
   if (gamesState === 'loading') { host.append(el('div', 'skeleton')); return; }
   if (gamesState === 'error') { host.append(stateBox('!', "Couldn't load your games", 'Progress shows once your games load.', button('btn', 'Try again', loadGames))); return; }
-  let any = false;
-  for (const g of games) {
-    const saves = readSlots(g).filter(s => s.used);
-    if (!saves.length) continue;
-    any = true;
+  const played = games.filter(g => readSlots(g).some(sl => sl.used));
+  if (!played.length) { host.append(stateBox('[ ]', 'No progress yet', 'Play a game and your playtime, runs, escapes and endings appear here. Start with the Library.', button('btn btn-brand', 'Open Library', () => { showTab('library'); focusNav('library'); }))); return; }
+  // the summary: totals from every save, completion from endings found
+  const sum = { Playtime: 0, Runs: 0, Escapes: 0 };
+  for (const g of games) for (const sl of readSlots(g)) if (sl.used && sl.meta?.totals) for (const k of Object.keys(sum)) if (Number.isFinite(sl.meta.totals[k]) && sl.meta.totals[k] >= 0) sum[k] += sl.meta.totals[k];
+  let total = 0, have = 0;
+  for (const g of played) { total += g.endings.length; have += endingsFound(g).size; }
+  const bar = el('dl', 'stats');
+  const stat = (k, v) => { const d = el('div'); d.append(el('dt', null, k), el('dd', 'num', v)); bar.append(d); };
+  stat('Playtime', playtime(sum.Playtime)); stat('Runs', String(sum.Runs)); stat('Escapes', String(sum.Escapes));
+  if (total) stat('Completion', Math.round(have / total * 100) + '%');
+  host.append(bar);
+  for (const g of played) {
     const box = el('section', 'prog-game');
     paint(box, g);
-    box.append(el('h2', null, g.title));
-    for (const s of saves) {
+    box.setAttribute('aria-labelledby', 'prog-' + g.id);
+    const h = el('h2', null, g.title); h.id = 'prog-' + g.id;
+    box.append(h);
+    if (g.endings.length) {
+      const found = endingsFound(g);
+      box.append(withNums('prog-sub', `Endings found: ${found.size} of ${g.endings.length}`));
+      const grid = el('ul', 'endings');
+      for (const e of g.endings) {
+        const on = found.has(e.id), li = el('li', 'ending' + (on ? ' found' : ''));
+        li.append(el('span', 'ending-mark', on ? '✓' : '?'), el('span', 'ending-name', on ? e.name : '???'));
+        if (!on) li.setAttribute('aria-label', 'Ending not found yet');
+        grid.append(li);
+      }
+      box.append(grid);
+    }
+    for (const sl of readSlots(g).filter(x => x.used)) {
       const row = el('div', 'prog-save');
-      row.append(el('h3', null, `Save ${s.n}`), progressParts(s.meta).length ? meters(s.meta) : el('p', null, 'Progress shows after the next save.'));
+      row.append(el('h3', null, `Save ${sl.n}`), progressParts(sl.meta).length ? meters(sl.meta) : el('p', null, 'Progress shows after the next save.'));
       box.append(row);
     }
     host.append(box);
   }
-  if (!any) host.append(stateBox('[ ]', 'No progress yet', 'Endings, notes and unlocks show up here once you play.', button('btn btn-brand', 'Open Library', () => showTab('library'))));
 }
 
 /* ---------- Profile totals ---------- */
@@ -667,11 +736,14 @@ async function loadGames() {
     const r = await fetch('games.json');
     if (!r.ok) throw new Error(r.status);
     const data = await r.json();
-    games = (Array.isArray(data) ? data : []).filter(validGame).map(tidyGame);
+    games = (Array.isArray(data) ? data : []).filter(g => validGame(g) && g.status !== 'coming-soon').map(tidyGame);
+    // announced games: shown on the shelf as "Coming soon", never playable
+    upcoming = (Array.isArray(data) ? data : []).filter(g => g && g.status === 'coming-soon' && typeof g.id === 'string' && typeof g.title === 'string')
+      .slice(0, 3).map(g => ({ id: g.id.slice(0, 40), title: g.title.slice(0, 60), tagline: typeof g.tagline === 'string' ? g.tagline.slice(0, 140) : '' }));
     games.forEach(migrateLegacy);
     gamesState = 'ok';
   } catch { gamesState = 'error'; }
-  if (gamesState === 'ok') renderGenres();
+  if (gamesState === 'ok') { renderGenres(); checkOffline(); }
   renderAll();
   const fromHash = gamesState === 'ok' && games.find(g => '#' + g.id === location.hash);
   if (fromHash) { history.replaceState(null, '', location.pathname); showTab('library'); openGame(fromHash); }
@@ -944,7 +1016,34 @@ $('errors-copy').addEventListener('click', async () => {
 $('errors-clear').addEventListener('click', () => { store.del(KEY.errors); renderErrors(); toast('Error log cleared'); });
 
 /* ---------- Offline, and protecting saves from automatic clean-up ---------- */
-function renderOnline() { $('offline').hidden = navigator.onLine; }
+// Add to Home Screen: offered on phones whose saves aren't protected yet. Chrome on Android can do it in
+// one tap (beforeinstallprompt); elsewhere the tip says where the browser's own option is.
+let installPrompt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; $('install-go').hidden = false; });
+function renderInstallTip(protectedSaves) {
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const phone = matchMedia('(pointer: coarse)').matches;
+  $('install-tip').hidden = protectedSaves || standalone || !phone || !!store.get('shanoware.installTipDone');
+  if (!installPrompt) $('install-tip-text').textContent = /iPhone|iPad/.test(navigator.userAgent)
+    ? 'Add Shanoware to your home screen so your phone keeps your saves: tap Share, then Add to Home Screen.'
+    : "Add Shanoware to your home screen so your phone keeps your saves: open your browser's menu, then Add to Home screen.";
+}
+$('install-go').addEventListener('click', async () => {
+  if (!installPrompt) return;
+  installPrompt.prompt();
+  const { outcome } = await installPrompt.userChoice.catch(() => ({}));
+  installPrompt = null; $('install-go').hidden = true;
+  if (outcome === 'accepted') { store.set('shanoware.installTipDone', '1'); $('install-tip').hidden = true; }
+});
+$('install-later').addEventListener('click', () => { store.set('shanoware.installTipDone', '1'); $('install-tip').hidden = true; });
+
+function renderOnline() {
+  $('offline').hidden = navigator.onLine;
+  // where saves live: on this device (accounts are off), and whether we're online
+  const pill = $('save-status');
+  pill.textContent = navigator.onLine ? 'Saves on this device' : 'Offline · saves on this device';
+  pill.classList.toggle('is-offline', !navigator.onLine);
+}
 addEventListener('online', renderOnline);
 addEventListener('offline', renderOnline);
 async function protectStorage() {
@@ -952,6 +1051,7 @@ async function protectStorage() {
   if (!navigator.storage?.persist) { out.textContent = ''; return; }
   let ok = await navigator.storage.persisted().catch(() => false);
   if (!ok) ok = await navigator.storage.persist().catch(() => false);
+  renderInstallTip(ok);
   out.textContent = ok ? 'Protected: your phone will not clear these saves to free up space.'
     : 'Not protected yet: if your phone runs very low on space it may clear saved data. Adding Shanoware to your home screen usually protects it.';
 }
@@ -1273,7 +1373,7 @@ const welcome = $('welcome'), steps = [...welcome.querySelectorAll('.w-step')], 
 function goStep(i) {
   steps.forEach((s, j) => { s.hidden = j !== i; });
   dots.forEach((d, j) => d.classList.toggle('on', j <= i));
-  dots[i].setAttribute('aria-current', 'step');
+  $('step-count').textContent = `Step ${i + 1} of ${steps.length}`;
   steps[i].querySelector('input, button.btn-brand')?.focus({ preventScroll: true });
 }
 steps[0].addEventListener('submit', e => { e.preventDefault(); if (saveName($('w-name'), $('w-name-err'))) goStep(1); });

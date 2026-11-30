@@ -59,11 +59,22 @@
       <!-- To add a tab: add a <section data-tab="id" data-label="Name">. With data-main it sits on the bar (keep it to four); without, it goes in the Menu, with data-hint as its one-line description. -->
       <section class="tab" data-tab="home" data-label="Home" data-main>
         <header class="tab-head home-head">
-          <p class="lockup"><img class="lockup-flame" src="icons/flame.svg" alt="" width="10" height="15"><span class="wordmark wordmark-sm">Shanoware</span></p>
+          <div class="head-row">
+            <p class="lockup"><img class="lockup-flame" src="icons/flame.svg" alt="" width="10" height="15"><span class="wordmark wordmark-sm">Shanoware</span></p>
+            <p class="status-pill" id="save-status" role="status"></p>
+          </div>
           <div class="greet-row"><img class="avatar-sm" id="home-avatar" alt="" width="48" height="48" hidden><h1 class="greet" id="greet"></h1></div>
           <p class="offline" id="offline" role="status" hidden>You're offline. Games you've opened before still work.</p>
         </header>
         <div id="feature"></div>
+        <aside class="tip" id="install-tip" hidden aria-labelledby="install-tip-h">
+          <h2 class="tip-h" id="install-tip-h">Keep your saves safe</h2>
+          <p class="hint" id="install-tip-text">Add Shanoware to your home screen. Your phone then won't clear your saves to free up space.</p>
+          <div class="btn-row">
+            <button class="btn btn-brand" type="button" id="install-go" hidden>Add to Home Screen</button>
+            <button class="btn" type="button" id="install-later">Not now</button>
+          </div>
+        </aside>
         <section class="block news-block" aria-labelledby="news-h">
           <div class="block-row"><h2 class="block-h" id="news-h">What's new</h2><a class="more-link" href="#updates" id="all-updates">All updates</a></div>
           <ul class="news" id="news" aria-live="polite"></ul>
@@ -76,8 +87,8 @@
           <p class="tab-sub" id="game-count"></p>
         </header>
         <div class="lib-tools" id="lib-tools" hidden>
-          <label class="sr" for="lib-search">Search games by title</label>
-          <input class="field lib-search" id="lib-search" type="search" placeholder="Search by title" autocomplete="off" spellcheck="false" maxlength="60">
+          <label class="field-label" for="lib-search">Search by title</label>
+          <input class="field lib-search" id="lib-search" type="search" autocomplete="off" spellcheck="false" maxlength="60">
           <div class="chips" id="lib-genres" role="group" aria-label="Filter by genre"></div>
         </div>
         <p class="sr" id="lib-status" role="status"></p>
@@ -122,11 +133,11 @@
       <section class="tab" data-tab="settings" data-label="Settings" data-hint="Sound, controls, saves and your data">
         <header class="tab-head"><h1 class="title">Settings</h1></header>
         <fieldset class="group" id="settings-bar">
-          <legend>Tab bar</legend>
+          <legend>Display &amp; layout</legend>
           <p class="hint">Choose which side of the screen the tab bar sits on.</p>
         </fieldset>
         <fieldset class="group">
-          <legend>Sound</legend>
+          <legend>Audio &amp; haptics</legend>
           <label class="switch"><input type="checkbox" data-setting="sound"><span>Sound effects</span></label>
           <label class="switch"><input type="checkbox" data-setting="music"><span>Music and ambience</span></label>
           <label class="switch"><input type="checkbox" data-setting="vibration"><span>Vibration</span></label>
@@ -168,15 +179,20 @@
         </section>
 
         <section class="group" aria-labelledby="account-h">
-          <h2 class="legend" id="account-h">Your data</h2>
+          <h2 class="legend" id="account-h">Account &amp; data</h2>
           <p class="hint" id="acct-line">Download everything Shanoware keeps about you, or remove it all from this device.</p>
           <label class="switch" id="acct-updates-row" hidden><input type="checkbox" id="acct-updates"><span>Email me when new games come out</span></label>
           <p class="hint msg" id="acct-msg" role="status"></p>
           <div class="btn-row">
             <button class="btn" type="button" id="download-data">Download my data</button>
             <button class="btn" type="button" id="sign-out" hidden>Sign out</button>
-            <button class="btn btn-danger-outline" type="button" id="wipe">Delete everything</button>
           </div>
+        </section>
+
+        <section class="group group-danger" aria-labelledby="danger-h">
+          <h2 class="legend" id="danger-h">Delete</h2>
+          <p class="hint">Removes your saves, progress, name and settings from this device. It can't be undone, so export your saves first if you want to keep them.</p>
+          <div class="btn-row"><button class="btn btn-danger-outline" type="button" id="wipe">Delete everything</button></div>
         </section>
 
         <section class="group" aria-labelledby="errors-h">
@@ -246,7 +262,7 @@
           <h1 class="g-title" id="g-title"></h1>
           <p class="g-tag" id="g-tag"></p>
           <div class="detail-actions">
-            <button class="btn btn-brand btn-play" id="g-play" type="button"></button>
+            <button class="btn btn-game btn-play" id="g-play" type="button"></button>
             <button class="btn" id="g-new" type="button">New game</button>
           </div>
           <p class="g-warn" id="g-warn" hidden></p>
@@ -340,11 +356,12 @@
   <!-- First launch only. -->
   <section class="welcome" id="welcome" hidden aria-labelledby="w-title">
     <div class="welcome-body">
-      <ol class="steps" aria-label="Welcome steps"><li></li><li></li><li></li></ol>
+      <ol class="steps" aria-hidden="true"><li></li><li></li><li></li></ol>
+      <p class="step-count" id="step-count" aria-live="polite">Step 1 of 3</p>
 
       <form class="w-step" data-step="0" novalidate>
         <h1 class="w-title" id="w-title">Welcome to <span class="wordmark">Shanoware</span></h1>
-        <p class="w-lede">All of Shano's games in one place.</p>
+        <p class="w-lede">Original games by Shanoware. Play in your browser.</p>
         <label class="legend" for="w-name">What should the games call you?</label>
         <input class="field" id="w-name" name="nickname" autocomplete="nickname" spellcheck="false" maxlength="20" required>
         <p class="field-err" id="w-name-err" role="alert"></p>
