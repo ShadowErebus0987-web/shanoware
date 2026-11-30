@@ -2,6 +2,7 @@
 
 const $ = id => document.getElementById(id);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const isDesktop = matchMedia('(hover: hover) and (pointer: fine)').matches; // mouse and keyboard
 
 // localStorage can throw (private mode, full disk); the launcher must still work.
 const store = {
@@ -89,7 +90,12 @@ moreBtn.setAttribute('aria-expanded', 'false');
 moreBtn.setAttribute('aria-controls', 'nav-menu');
 moreBtn.append(icon('menu'), el('span', null, 'Menu'));
 tabbar.append(moreBtn);
-const barBtns = () => [...tabbar.querySelectorAll(':scope > .tabbtn')];
+// Wide screens with a side bar: a sidebar rail where the Menu's pages sit in the list, always reachable.
+const railMQ = matchMedia('(min-width: 1024px)');
+const rail = () => railMQ.matches && ['left', 'right'].includes(document.body.dataset.bar);
+function syncRail() { if (rail()) navMenu.classList.remove('open'); navMenu.inert = !rail() && !menuOpen(); }
+railMQ.addEventListener('change', syncRail);
+const barBtns = () => [...tabbar.querySelectorAll(':scope > .tabbtn'), ...(rail() ? menuItems() : [])].filter(b => b.offsetParent);
 const menuItems = () => [...menuList.querySelectorAll('.menu-item')];
 
 function showTab(id) {
@@ -131,11 +137,12 @@ function closeMenu(refocus) {
   if (!menuOpen()) return;
   if (refocus) moreBtn.focus({ preventScroll: true }); // before inert, so focus never falls to the page
   navMenu.classList.remove('open');
-  navMenu.inert = true;
+  navMenu.inert = !rail();
   moreBtn.setAttribute('aria-expanded', 'false');
 }
 document.addEventListener('pointerdown', e => { if (menuOpen() && !navMenu.contains(e.target) && !moreBtn.contains(e.target)) closeMenu(false); });
 navMenu.addEventListener('keydown', e => {
+  if (rail()) return; // in the rail, the bar's own arrow keys cover these rows
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
   if (!step) return;
@@ -146,7 +153,7 @@ navMenu.addEventListener('keydown', e => {
 navMenu.addEventListener('focusout', e => { if (!navMenu.contains(e.relatedTarget) && e.relatedTarget !== moreBtn && e.relatedTarget) closeMenu(false); });
 // Arrow keys move along the bar; on a main tab they also open it.
 tabbar.addEventListener('keydown', e => {
-  if (navMenu.contains(e.target)) return;
+  if (navMenu.contains(e.target) && !rail()) return;
   const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
   if (!step) return;
   e.preventDefault();
@@ -168,7 +175,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'];
 });
 function setBar(side, animate) {
   if (!SIDES.includes(side)) side = 'left';
-  const apply = () => { document.body.dataset.bar = side; };
+  const apply = () => { document.body.dataset.bar = side; syncRail(); };
   animate ? withTransition(apply) : apply();
   if (animate) store.set(KEY.bar, side); // only a player's choice is stored
   document.querySelectorAll(`.cross input[value="${side}"]`).forEach(r => { r.checked = true; });
@@ -886,6 +893,7 @@ function renderSettings() {
   pv.style.setProperty('--tc-alpha', s.touchAlpha);
   pv.style.setProperty('--tc-scale', { s: 0.85, m: 1, l: 1.2 }[s.touchSize] || 1);
   pv.classList.toggle('lefty', s.leftHanded);
+  $('tc-block').hidden = isDesktop && s.inputMode !== 'touch'; // touch tuning only matters with touch controls
 }
 document.querySelectorAll('[data-setting]').forEach(i => i.addEventListener(i.type === 'range' ? 'input' : 'change', () => {
   const k = i.dataset.setting, s = settings();
@@ -1052,8 +1060,9 @@ async function protectStorage() {
   let ok = await navigator.storage.persisted().catch(() => false);
   if (!ok) ok = await navigator.storage.persist().catch(() => false);
   renderInstallTip(ok);
-  out.textContent = ok ? 'Protected: your phone will not clear these saves to free up space.'
-    : 'Not protected yet: if your phone runs very low on space it may clear saved data. Adding Shanoware to your home screen usually protects it.';
+  out.textContent = isDesktop
+    ? (ok ? 'Protected: this browser will not clear these saves to free up space.' : 'Not protected yet: if this device runs very low on space, the browser may clear saved data. Export a copy now and then.')
+    : (ok ? 'Protected: your phone will not clear these saves to free up space.' : 'Not protected yet: if your phone runs very low on space it may clear saved data. Adding Shanoware to your home screen usually protects it.');
 }
 
 /* ---------- Accounts and cloud saves (only when firebase-config.js is filled in) ---------- */
@@ -1383,6 +1392,7 @@ $('w-done').addEventListener('click', () => {
   welcome.hidden = true;
   $('tab-home').focus({ preventScroll: true });
 });
+if (isDesktop) $('w-bar-lede').textContent = 'Choose where the navigation bar sits. You can change it later in Settings.';
 function maybeWelcome() {
   if (store.get(KEY.welcomed)) return;
   $('w-name').value = playerName();

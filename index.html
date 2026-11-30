@@ -49,6 +49,7 @@
 
   <div class="app" id="app">
     <nav class="tabbar" id="tabbar" aria-label="Sections">
+      <p class="rail-brand" aria-hidden="true"><img src="icons/flame.svg" alt="" width="10" height="15"><span class="wordmark wordmark-sm">Shanoware</span></p>
       <div class="nav-menu" id="nav-menu" inert>
         <p class="nav-menu-h" id="nav-menu-h">More</p>
         <div class="nav-menu-list" id="nav-menu-list" role="group" aria-labelledby="nav-menu-h"></div>
@@ -152,6 +153,7 @@
             <label><input type="radio" name="inputMode" value="touch" data-setting="inputMode"><span>Touch</span></label>
           </div>
           <p class="hint">Auto uses touch controls on phones and tablets, and keyboard and mouse on computers. Keys can be changed in the game's own Settings.</p>
+          <div id="tc-block">
           <p class="sub-legend">Touch controls</p>
           <div class="tc-preview" id="tc-preview" aria-hidden="true"><i class="tc-stick"></i><i class="tc-b1"></i><i class="tc-b2"></i><i class="tc-b3"></i></div>
           <p class="sub-legend" id="size-l">Size</p>
@@ -163,11 +165,12 @@
           <label class="sub-legend" for="tc-alpha">See-through <output id="tc-alpha-out" class="num"></output></label>
           <input class="range" id="tc-alpha" type="range" min="20" max="95" step="5" data-setting="touchAlpha">
           <label class="switch"><input type="checkbox" data-setting="leftHanded"><span>Left-handed (joystick on the right)</span></label>
+          </div>
         </fieldset>
 
         <section class="group" aria-labelledby="saves-h">
           <h2 class="legend" id="saves-h">Saves</h2>
-          <p class="hint">Saves live on this device. Export a copy to keep it safe or to move it to another phone.</p>
+          <p class="hint">Saves live on this device. Export a copy to keep it safe or to move it to another device.</p>
           <div class="btn-row">
             <button class="btn" type="button" id="export">Export saves</button>
             <button class="btn" type="button" id="import">Import saves</button>
@@ -370,7 +373,7 @@
 
       <div class="w-step" data-step="1" hidden>
         <h2 class="w-title">Where should the tab bar go?</h2>
-        <p class="w-lede">Pick the side your thumb reaches best. You can change it later in Settings.</p>
+        <p class="w-lede" id="w-bar-lede">Pick the side your thumb reaches best. You can change it later in Settings.</p>
         <div id="welcome-bar"></div>
         <div class="w-nav">
           <button class="btn" type="button" data-go="0">Back</button>
@@ -381,12 +384,12 @@
       <div class="w-step" data-step="2" hidden>
         <h2 class="w-title">Controls</h2>
         <dl class="controls">
-          <dt>Touch</dt>
-          <dd>Left thumb: the joystick moves you. Right thumb: <b>Use</b>, <b>Run</b>, <b>Pour</b>, and the lantern <b>−</b> and <b>+</b>. <b>Pause</b> sits in the top-left corner.</dd>
-          <dt>Keyboard</dt>
-          <dd><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> use · <kbd>F</kbd> pour · <kbd>Q</kbd><kbd>E</kbd> lantern · <kbd>Esc</kbd> pause</dd>
-          <dt>Games play sideways</dt>
-          <dd>Turn your phone when a game opens.</dd>
+          <dt class="ctl-touch">Touch</dt>
+          <dd class="ctl-touch">Left thumb: the joystick moves you. Right thumb: <b>Use</b>, <b>Run</b>, <b>Pour</b>, and the lantern <b>−</b> and <b>+</b>. <b>Pause</b> sits in the top-left corner.</dd>
+          <dt class="ctl-keys">Keyboard</dt>
+          <dd class="ctl-keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> move · <kbd>Shift</kbd> run · <kbd>Space</kbd> use · <kbd>F</kbd> pour · <kbd>Q</kbd><kbd>E</kbd> lantern · <kbd>Esc</kbd> pause</dd>
+          <dt class="ctl-sideways">Games play sideways</dt>
+          <dd class="ctl-sideways">Turn your phone when a game opens.</dd>
         </dl>
         <div class="w-nav">
           <button class="btn" type="button" data-go="1">Back</button>

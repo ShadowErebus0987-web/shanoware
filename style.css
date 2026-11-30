@@ -144,7 +144,7 @@ body[data-bar="right"]  .tabbtn::after { left: -6px; top: 22%; bottom: 22%; widt
 body[data-bar="top"] .tab { padding-top: 24px; }
 body[data-bar="left"] .tab { padding-left: 16px; }
 body[data-bar="right"] .tab { padding-right: 16px; }
-.tab > * { max-width: 640px; }
+.tab > * { max-width: 640px; margin-inline: auto; }
 
 ::view-transition-group(*) { animation-duration: var(--move); animation-timing-function: var(--ease); }
 
@@ -820,3 +820,68 @@ h1, h2, .title, .w-title, .feature-title, .shelf-title, .g-title, .update-title 
 .ending.found { border-style: solid; border-color: color-mix(in srgb, var(--g-accent) 60%, transparent); color: var(--g-fg); background: color-mix(in srgb, var(--g-accent) 8%, transparent); }
 .ending-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; font: 700 12px/1 var(--pixel); border: 1px solid currentColor; }
 .ending.found .ending-mark { color: var(--g-bg); background: var(--g-accent); border-color: var(--g-accent); }
+
+/* ---------- Desktop (1024px and up) ---------- */
+.rail-brand { display: none; }
+@media (min-width: 1024px) {
+  body[data-bar] .tab { padding: 32px 40px 64px; }
+  .tab > * { max-width: 1040px; }
+
+  /* Side bar: a 232px rail with the brand on top and every page listed, the Menu's below a divider. */
+  body:is([data-bar="left"], [data-bar="right"]) .tabbar { width: 232px; padding: 24px 12px; gap: 2px; }
+  body:is([data-bar="left"], [data-bar="right"]) .rail-brand { display: flex; align-items: center; gap: 8px; padding: 0 12px 24px; }
+  body:is([data-bar="left"], [data-bar="right"]) .rail-brand img { width: 10px; height: 15px; }
+  body:is([data-bar="left"], [data-bar="right"]) :is(.tabbtn, .menu-item) {
+    position: relative; flex: none; flex-direction: row; justify-content: flex-start; gap: 12px;
+    width: 100%; min-height: 44px; padding: 0 12px; border: 0; font: 11px/1 var(--pixel); letter-spacing: .04em; order: 1;
+  }
+  body:is([data-bar="left"], [data-bar="right"]) .tab-more,
+  body:is([data-bar="left"], [data-bar="right"]) :is(.nav-menu-h, .menu-hint),
+  body:is([data-bar="left"], [data-bar="right"]) .menu-item[aria-current="page"] .menu-label::after { display: none; }
+  body:is([data-bar="left"], [data-bar="right"]) .nav-menu {
+    position: static; order: 2; width: auto; margin-top: 8px; padding: 8px 0 0; border: 0; border-top: 1px solid var(--line);
+    background: none; box-shadow: none; opacity: 1; visibility: visible; transform: none; transition: none;
+  }
+  body:is([data-bar="left"], [data-bar="right"]) .menu-label { font: inherit; }
+  body:is([data-bar="left"], [data-bar="right"]) .menu-item .ico { color: inherit; }
+  body:is([data-bar="left"], [data-bar="right"]) .menu-item { color: var(--muted); background: none; }
+  body:is([data-bar="left"], [data-bar="right"]) .menu-item[aria-current="page"] { color: var(--text); }
+  body:is([data-bar="left"], [data-bar="right"]) .menu-item::after { content: ""; position: absolute; top: 22%; bottom: 22%; width: 4px; background: var(--brand); opacity: 0; }
+  body:is([data-bar="left"], [data-bar="right"]) .menu-item[aria-current="page"]::after { opacity: 1; }
+  body[data-bar="left"] :is(.tabbtn, .menu-item)::after { right: -12px; left: auto; }
+  body[data-bar="right"] :is(.tabbtn, .menu-item)::after { left: -12px; right: auto; }
+  body:is([data-bar="left"], [data-bar="right"]) .home-head .lockup { display: none; }
+
+  /* Pages that use the width */
+  .news { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; }
+  .slots { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .endings { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
+  .tab:is([data-tab="settings"], [data-tab="profile"], [data-tab="help"]):not([hidden]) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 512px)); justify-content: center; align-content: start; align-items: start; gap: 16px;
+  }
+  .tab:is([data-tab="settings"], [data-tab="profile"], [data-tab="help"]) > * { margin: 0; max-width: none; }
+  .tab:is([data-tab="settings"], [data-tab="profile"], [data-tab="help"]) > .tab-head { grid-column: 1 / -1; margin-bottom: 8px; }
+  #name-form { grid-column: 1; }
+  [aria-labelledby="totals-h"] { grid-column: 2; grid-row: 2; }
+  .tab[data-tab="profile"] > fieldset { grid-column: 1 / -1; }
+}
+
+/* ---------- Pointer hover: a lighter edge, never mistaken for focus ---------- */
+@media (hover: hover) {
+  .pos span, .seg span, .chip { cursor: pointer; }
+  .tabbtn:hover, .menu-item:hover { color: var(--text); }
+  :is(.news-post, .chip, .pos span, .seg span, .avatar, .slot-del):hover { border-color: var(--line-strong); }
+  .slot:hover { border-color: color-mix(in srgb, var(--g-fg) 35%, transparent); }
+  .switch:hover::after { border-color: var(--line-strong); }
+  :is(.feature-link, .more-link, .news-link):hover { text-decoration-thickness: 2px; }
+}
+
+/* ---------- Mouse and keyboard: keyboard first in the welcome; a screen-shaped bar diagram ---------- */
+@media (hover: hover) and (pointer: fine) {
+  .controls .ctl-keys { order: -1; }
+  .controls .ctl-touch { opacity: .7; }
+  .controls .ctl-sideways { display: none; }
+  .cross { grid-template-columns: minmax(0, 96px) 128px minmax(0, 96px); }
+  .phone { width: 120px; height: 76px; }
+}
