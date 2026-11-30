@@ -675,8 +675,14 @@ select.field, .gate select.field {
 .tabbar { position: relative; z-index: 5; }
 .nav-menu {
   position: absolute; z-index: 6; width: min(300px, calc(100vw - 16px)); padding: 8px;
-  background: var(--surface); border: 2px solid var(--line); box-shadow: 0 8px 0 #000, 0 0 0 100vmax rgb(0 0 0 / .35);
-  animation: menu-in var(--move) var(--ease);
+  background: var(--surface); border: 2px solid var(--line); box-shadow: 0 8px 0 #000, 0 0 0 100vmax rgb(0 0 0 / .35); /* dims the page behind */
+  /* closed: 110ms back toward the Menu button, then gone */
+  opacity: 0; transform: var(--from, none); visibility: hidden;
+  transition: opacity 110ms ease-in, transform 110ms ease-in, visibility 0s linear 110ms;
+}
+.nav-menu.open {
+  opacity: 1; transform: none; visibility: visible;
+  transition: opacity 160ms ease-out, transform 160ms ease-out, visibility 0s;
 }
 .nav-menu-h { padding: 8px 10px 6px; font: 700 11px/1 var(--pixel); letter-spacing: .12em; color: var(--muted); }
 .nav-menu-list { display: grid; gap: 2px; }
@@ -691,8 +697,36 @@ select.field, .gate select.field {
 .menu-text { display: grid; gap: 4px; }
 .menu-label { font: 700 13px/1 var(--pixel); letter-spacing: .05em; }
 .menu-hint { font-size: 14px; line-height: 1.3; color: var(--muted); }
-body[data-bar="bottom"] .nav-menu { bottom: calc(100% + 8px); right: max(8px, env(safe-area-inset-right)); --from: translateY(16px); }
-body[data-bar="top"]    .nav-menu { top: calc(100% + 8px);    right: max(8px, env(safe-area-inset-right)); --from: translateY(-16px); }
-body[data-bar="left"]   .nav-menu { left: calc(100% + 8px);   width: min(300px, calc(100vw - 108px)); --from: translateX(-16px); }
-body[data-bar="right"]  .nav-menu { right: calc(100% + 8px);  width: min(300px, calc(100vw - 108px)); --from: translateX(16px); }
-@keyframes menu-in { from { opacity: 0; transform: var(--from); } }
+body[data-bar="bottom"] .nav-menu { bottom: calc(100% + 8px); right: max(8px, env(safe-area-inset-right)); }
+body[data-bar="top"]    .nav-menu { top: calc(100% + 8px);    right: max(8px, env(safe-area-inset-right)); }
+body[data-bar="left"]   .nav-menu { left: calc(100% + 8px);   width: min(300px, calc(100vw - 108px)); }
+body[data-bar="right"]  .nav-menu { right: calc(100% + 8px);  width: min(300px, calc(100vw - 108px)); }
+
+/* ---------- Motion ---------- */
+/* Menu button: a 1px press, and it stays lit while its panel is open. */
+.tab-more:active { transform: translateY(1px); background: none; }
+.tab-more[aria-expanded="true"]::after { opacity: 1; }
+/* Sections: the bar stays put; the new content fades in. */
+.tab:not([hidden]) { animation: tab-fade 130ms ease-out; }
+@keyframes tab-fade { from { opacity: 0; } }
+/* News posts open beneath their headline. */
+.news-more { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows 180ms ease-out, visibility 0s linear 180ms; }
+.news-more.open { grid-template-rows: 1fr; visibility: visible; transition: grid-template-rows 180ms ease-out, visibility 0s; }
+.news-more > div { min-height: 0; overflow: hidden; }
+.news-more .news-body { margin: 0; padding: 8px 14px 12px 32px; color: var(--muted); white-space: pre-line; }
+.news-more .news-links { padding: 0 14px 6px 32px; }
+.news-item[aria-expanded="true"] { border-bottom-color: transparent; }
+/* Library: only the pressed cartridge answers, briefly. */
+.cart-shell { transition: transform 90ms ease-out, filter var(--fast); }
+.cartridge:active .cart-shell { transform: translateY(2px); }
+@media (prefers-reduced-motion: reduce) {
+  .nav-menu, .nav-menu.open { transform: none; transition: visibility 0s; }
+  .nav-menu.open { opacity: 1; } .nav-menu:not(.open) { opacity: 0; }
+  .tab:not([hidden]) { animation: none; }
+  .news-more, .news-more.open { transition: none; }
+  .tab-more:active, .cartridge:active .cart-shell { transform: none; }
+}
+.news-post { background: var(--surface); border: 2px solid var(--line); }
+.news-post .news-item { border: 0; background: none; }
+.news-post .news-item:active { transform: none; }
+.news-post:has(.news-item:active) { border-color: var(--brand); }

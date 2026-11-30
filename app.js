@@ -72,7 +72,7 @@ const sections = [...document.querySelectorAll('[data-tab]')];
 const tabbar = $('tabbar'), navMenu = $('nav-menu'), menuList = $('nav-menu-list');
 const navBtns = sections.map(sec => {
   const id = sec.dataset.tab, main = sec.hasAttribute('data-main');
-  const b = button(main ? 'tabbtn' : 'menu-item', null, () => { showTab(id); if (!main) closeMenu(true); });
+  const b = button(main ? 'tabbtn' : 'menu-item', null, () => { showTab(id); if (!main) closeMenu(true); }); // navigates at once; the panel closes behind
   b.id = 'tab-' + id;
   b.dataset.tab = id;
   if (document.getElementById('i-' + id)) b.append(icon(id));
@@ -83,7 +83,7 @@ const navBtns = sections.map(sec => {
   (main ? tabbar : menuList).append(b);
   return b;
 });
-const moreBtn = button('tabbtn tab-more', null, () => (navMenu.hidden ? openMenu() : closeMenu(true)));
+const moreBtn = button('tabbtn tab-more', null, () => (menuOpen() ? closeMenu(true) : openMenu()));
 moreBtn.id = 'nav-more';
 moreBtn.setAttribute('aria-expanded', 'false');
 moreBtn.setAttribute('aria-controls', 'nav-menu');
@@ -105,21 +105,35 @@ function showTab(id) {
 // Focus a section's nav button, or the Menu button when that section lives in the closed Menu.
 function focusNav(id) { const b = $('tab-' + id); (b.closest('.nav-menu') ? moreBtn : b).focus({ preventScroll: true }); }
 
+// The Menu is always laid out; "open" fades it in (160ms) and out (110ms) with CSS transitions, so a
+// second tap mid-way simply reverses. While closed it is inert: out of the tab order and hidden from readers.
+const menuOpen = () => navMenu.classList.contains('open');
 function openMenu() {
-  navMenu.hidden = false;
   // beside a side bar, the Menu opens level with its button (kept on screen)
   const side = ['left', 'right'].includes(document.body.dataset.bar);
   navMenu.style.top = side ? Math.max(8, Math.min(moreBtn.offsetTop, tabbar.clientHeight - navMenu.offsetHeight - 8)) + 'px' : '';
+  // it slides in from the edge nearest the Menu button, worked out from where the panel actually sits
+  const p = navMenu.getBoundingClientRect(), t = moreBtn.getBoundingClientRect();
+  const dx = t.left >= p.right ? 6 : t.right <= p.left ? -6 : 0, dy = dx ? 0 : (t.top >= p.bottom ? 6 : -6);
+  if (getComputedStyle(navMenu).visibility === 'hidden') { // fully closed: place it at its start point first, unanimated
+    navMenu.style.transition = 'none';
+    navMenu.style.setProperty('--from', `translate(${dx}px, ${dy}px)`);
+    void navMenu.offsetWidth;
+    navMenu.style.transition = '';
+  } // still closing: it reverses from where it is
+  navMenu.inert = false;
+  navMenu.classList.add('open');
   moreBtn.setAttribute('aria-expanded', 'true');
   (menuItems().find(b => b.hasAttribute('aria-current')) || menuItems()[0]).focus({ preventScroll: true });
 }
 function closeMenu(refocus) {
-  if (navMenu.hidden) return;
-  navMenu.hidden = true;
+  if (!menuOpen()) return;
+  if (refocus) moreBtn.focus({ preventScroll: true }); // before inert, so focus never falls to the page
+  navMenu.classList.remove('open');
+  navMenu.inert = true;
   moreBtn.setAttribute('aria-expanded', 'false');
-  if (refocus) moreBtn.focus({ preventScroll: true });
 }
-document.addEventListener('pointerdown', e => { if (!navMenu.hidden && !navMenu.contains(e.target) && !moreBtn.contains(e.target)) closeMenu(false); });
+document.addEventListener('pointerdown', e => { if (menuOpen() && !navMenu.contains(e.target) && !moreBtn.contains(e.target)) closeMenu(false); });
 navMenu.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeMenu(true); return; }
   const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
@@ -296,6 +310,9 @@ function play(g, n) {
   leaving = true;
   store.set(KEY.last, JSON.stringify({ id: g.id, slot: n }));
   location.href = `${g.path}?slot=${n}`;
+  // the game starts loading now; only if that is noticeable does the player get a word about it
+  const note = setTimeout(() => toast(`Opening ${g.title}…`), 350);
+  addEventListener('pagehide', () => clearTimeout(note), { once: true });
 }
 
 /* ---------- Home ---------- */
@@ -428,19 +445,23 @@ function renderNews() {
     list.append(el('li', 'news-note', 'No updates yet. News about games and changes will show up here.'));
   }
   for (const n of newsState === 'ok' ? news.slice(0, 3) : []) {
-    const li = el('li'), b = el('button', 'news-item' + (read.has(n.id) ? '' : ' unread'));
+    const li = el('li', 'news-post'), b = el('button', 'news-item' + (read.has(n.id) ? '' : ' unread'));
     b.type = 'button';
     b.setAttribute('aria-expanded', 'false');
     const [y, mo, d] = n.date.split('-').map(Number);
     b.append(el('i', 'dot'), el('span', 'news-title', n.title), withNums('news-date', dateFmt.format(new Date(y, mo - 1, d))));
-    const body = el('p', 'news-body', n.body);
-    body.hidden = true;
-    b.append(body);
     if (!read.has(n.id)) b.setAttribute('aria-label', `Unread: ${n.title}`);
+    // the post opens beneath its headline (180ms); closed, it is hidden from readers and the tab order
+    const more = el('div', 'news-more'), inner = el('div');
+    more.id = 'post-' + n.id.replace(/[^\w-]/g, '');
+    b.setAttribute('aria-controls', more.id);
+    inner.append(el('p', 'news-body', n.body));
+    if (n.links.length) { const row = el('div', 'news-links'); row.append(...n.links.map(linkOut)); inner.append(row); }
+    more.append(inner);
     b.addEventListener('click', () => {
       const open = b.getAttribute('aria-expanded') !== 'true';
       b.setAttribute('aria-expanded', open);
-      body.hidden = !open;
+      more.classList.toggle('open', open);
       if (open && !readIds().has(n.id)) {
         store.set(KEY.newsRead, JSON.stringify([...readIds(), n.id].slice(-200)));
         b.classList.remove('unread');
@@ -448,11 +469,7 @@ function renderNews() {
         renderBadge();
       }
     });
-    li.append(b);
-    if (n.links.length) {
-      const row = el('div', 'news-links'); row.hidden = true; row.append(...n.links.map(linkOut)); li.append(row);
-      b.addEventListener('click', () => { row.hidden = b.getAttribute('aria-expanded') !== 'true'; });
-    }
+    li.append(b, more);
     list.append(li);
   }
   $('all-updates').hidden = newsState !== 'ok' || !news.length;
