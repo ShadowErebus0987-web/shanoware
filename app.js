@@ -1004,7 +1004,11 @@ $('wipe').addEventListener('click', async () => {
 
 /* ---------- Error log (local only) ---------- */
 const timeFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-function errorLog() { const l = store.json(KEY.errors); return Array.isArray(l) ? l.filter(e => e && typeof e.msg === 'string') : []; }
+function errorLog() {
+  const l = store.json(KEY.errors);
+  return Array.isArray(l) ? l.filter(e => e && typeof e.msg === 'string').map(e => ({ ...e, msg: scrubLog(e.msg), src: scrubLog(e.src || '') })) : [];
+}
+if (store.get(KEY.errors) !== null) store.set(KEY.errors, JSON.stringify(errorLog())); // entries from before scrubbing get cleaned too
 function renderErrors() {
   const list = $('errors'), log = errorLog().slice().reverse();
   list.replaceChildren();
@@ -1072,7 +1076,7 @@ const EMAIL_SIGN_IN = false;
 let cloud = null, user = null, buttondown = null, configured = false;
 const isLocalhost = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function logError(msg) {
-  const l = errorLog(); l.push({ t: Date.now(), page: 'app', msg: String(msg).slice(0, 300), src: '' });
+  const l = errorLog(); l.push({ t: Date.now(), page: 'app', msg: scrubLog(msg).slice(0, 300), src: '' });
   store.set(KEY.errors, JSON.stringify(l.slice(-50)));
 }
 async function startCloud() {
