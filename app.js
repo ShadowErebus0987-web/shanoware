@@ -249,6 +249,10 @@ function tidyGame(g) {
     description: str(g.description, 320), genres: list(g.genres), controls: list(g.controls), featured: g.featured === true,
     help: (Array.isArray(g.help) ? g.help : []).filter(r => Array.isArray(r) && r.length === 3 && r.every(x => typeof x === 'string')).slice(0, 20).map(r => r.map(x => x.slice(0, 40))),
     helpNote: str(g.helpNote, 200),
+    // a game's own storage names: its slots, and anything else it keeps (cleared and downloaded with everything else)
+    slotKeys: (Array.isArray(g.slotKeys) ? g.slotKeys : []).filter(k => typeof k === 'string' && k).slice(0, 9).map(k => k.slice(0, 80)),
+    dataKeys: (Array.isArray(g.dataKeys) ? g.dataKeys : []).filter(k => typeof k === 'string' && k).slice(0, 20).map(k => k.slice(0, 80)),
+    dataDb: str(g.dataDb, 40),
     released: /^\d{4}-\d{2}-\d{2}$/.test(g.released) ? g.released : '',
     endings: (Array.isArray(g.endings) ? g.endings : []).filter(e => e && typeof e.id === 'string' && typeof e.name === 'string').slice(0, 60).map(e => ({ id: e.id.slice(0, 40), name: e.name.slice(0, 60) })) };
 }
@@ -269,7 +273,7 @@ function migrateLegacy(g) {
 function readSlots(g) {
   const count = Math.max(1, Math.min(9, g.slots | 0 || 3));
   return Array.from({ length: count }, (_, i) => {
-    const n = i + 1, key = (g.saveKey || g.id + '.slot') + n;
+    const n = i + 1, key = g.slotKeys[i] || (g.saveKey || g.id + '.slot') + n; // a game with its own slot names lists them
     const meta = store.json(key + '.meta');
     return { n, key, used: store.get(key) !== null, meta: meta && typeof meta === 'object' ? meta : null };
   });
@@ -563,7 +567,7 @@ function cartridge(g) {
   const shell = el('span', 'cart-shell'), label = cover(g, 'cart-label');
   shell.setAttribute('aria-hidden', 'true');
   shell.append(el('span', 'cart-grip'), label, flameMark('cart-flame'));
-  const meta = [g.genres[0], used ? `${used} save${used > 1 ? 's' : ''}` : 'New'].filter(Boolean).join(' · ');
+  const meta = [g.genres[0], used ? `${used} save${used > 1 ? 's' : ''}` : 'Not played'].filter(Boolean).join(' · ');
   const badges = [isNew(g) ? 'New' : '', offlineReady.get(g.id) ? 'Ready offline' : ''].filter(Boolean);
   if (badges.length) { const bx = el('span', 'cart-badges'); bx.setAttribute('aria-hidden', 'true'); bx.append(...badges.map(t => el('span', 'tag' + (t === 'New' ? ' tag-new' : ''), t))); shell.append(bx); }
   b.append(shell, el('span', 'cart-name', g.title), el('span', 'cart-meta', [meta, ...badges].join(' · ')));
@@ -978,6 +982,7 @@ $('import-file').addEventListener('change', async () => {
 $('download-data').addEventListener('click', async () => {
   const keys = new Set(saveKeys());
   saveKeys().forEach(k => !k.endsWith('.meta') && keys.add(k + '.night'));
+  games.forEach(g => g.dataKeys.forEach(k => keys.add(k)));
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('shanoware.')) keys.add(k); } } catch {}
   const out = pack([...keys]);
   if (cloud && user) {
@@ -990,7 +995,12 @@ $('download-data').addEventListener('click', async () => {
 function wipeLocal(keepSettings) {
   const keys = new Set(saveKeys());
   saveKeys().forEach(k => !k.endsWith('.meta') && keys.add(k + '.night'));
-  games.forEach(g => g.legacyKey && keys.add(g.legacyKey));
+  games.forEach(g => {
+    if (g.legacyKey) keys.add(g.legacyKey);
+    if (keepSettings) return; // signing out keeps a game's settings, as it does Shanoware's
+    g.dataKeys.forEach(k => keys.add(k));
+    if (g.dataDb) try { indexedDB.deleteDatabase(g.dataDb); } catch {}
+  });
   try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith('shanoware.') && !k.startsWith('shanoware.dev.')) keys.add(k); } } catch {}
   if (keepSettings) [...keys].filter(k => [KEY.settings, KEY.bar, KEY.welcomed, KEY.ageBlocked, KEY.pendingDelete].includes(k) || k.startsWith('shanoware.keys.')).forEach(k => keys.delete(k));
   keys.forEach(k => store.del(k));

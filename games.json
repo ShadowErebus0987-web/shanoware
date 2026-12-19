@@ -174,9 +174,107 @@
     ]
   },
   {
-    "id": "next",
-    "status": "coming-soon",
-    "title": "Next Shanoware game",
-    "tagline": "In the works. It will appear here when it's ready."
+    "id": "descent",
+    "title": "Descent",
+    "path": "games/descent/index.html",
+    "cover": "games/descent/cover.png",
+    "coverFocus": "50% 40%",
+    "palette": {
+      "background": "#0c0a08",
+      "text": "#eadfca",
+      "accent": "#f2a23c"
+    },
+    "font": "Silkscreen",
+    "tagline": "Fifteen floors, one lantern.",
+    "description": "Pick a class and carry one lantern down fifteen floors. Fight what waits in the dark in turn-based battles, bring back shards and blueprints, and craft better gear in the main room.",
+    "genres": [
+      "Dungeon crawler",
+      "RPG"
+    ],
+    "controls": [
+      "Keyboard",
+      "Touch",
+      "Controller"
+    ],
+    "help": [
+      [
+        "Move",
+        "W A S D or arrow keys",
+        "Stick"
+      ],
+      [
+        "Use, confirm, brace",
+        "E, Enter or Space",
+        "Act"
+      ],
+      [
+        "Back",
+        "Q or Backspace",
+        "Menu"
+      ],
+      [
+        "Gear",
+        "G",
+        "Gear"
+      ],
+      [
+        "Bag",
+        "I, Tab or B",
+        "Bag"
+      ],
+      [
+        "Map",
+        "N",
+        "Map"
+      ],
+      [
+        "Spells",
+        "P",
+        "In a fight"
+      ],
+      [
+        "Journal",
+        "J",
+        "Menu"
+      ],
+      [
+        "Lantern stance",
+        "L",
+        "Lamp"
+      ],
+      [
+        "Class ability",
+        "C",
+        "Sense"
+      ],
+      [
+        "Menu",
+        "Esc",
+        "Menu"
+      ]
+    ],
+    "helpNote": "Keys and controller buttons can be changed in the game's own Settings.",
+    "released": "2026-12-19",
+    "slots": 3,
+    "slotKeys": [
+      "shanoware_descent_save_v1",
+      "shanoware_descent_save_v1_s2",
+      "shanoware_descent_save_v1_s3"
+    ],
+    "dataKeys": [
+      "shanoware_descent_settings",
+      "descent_wear",
+      "descent_session",
+      "descent_cloud",
+      "shanoware_descent_save_v1_bad",
+      "shanoware_descent_save_v1_s2_bad",
+      "shanoware_descent_save_v1_s3_bad"
+    ],
+    "dataDb": "descent",
+    "files": [
+      "games/descent/intro.js",
+      "games/descent/sfx.js",
+      "games/descent/game.js"
+    ]
   }
 ]

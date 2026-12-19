@@ -1,5 +1,5 @@
 // Bump when the SHELL list changes. Online, every file comes fresh from the site; the cache is for offline.
-const CACHE = 'shanoware-v7';
+const CACHE = 'shanoware-v8';
 const SHELL = [
   './', 'index.html', 'style.css', 'app.js', 'errlog.js', 'games.json', 'news.json', 'manifest.webmanifest',
   'terms.html', 'privacy.html', 'offline.html', 'cloud.js', 'firebase-config.js',
